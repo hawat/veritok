@@ -1,0 +1,7 @@
+__pycache__/
+*.py[cod]
+.pytest_cache/
+tests/_cli_tmp/
+build/
+dist/
+*.egg-info/

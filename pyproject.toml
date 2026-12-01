@@ -1,0 +1,32 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "veritok"
+description = "Deterministic, statically typed, effect-checked SSA intermediate language for LLM code generation"
+readme = "README.md"
+requires-python = ">=3.11"
+dynamic = ["version"]
+dependencies = []
+keywords = ["llm", "ssa", "intermediate-language", "static-analysis", "sandbox"]
+classifiers = [
+    "Programming Language :: Python :: 3.11",
+    "Topic :: Software Development :: Interpreters",
+    "Topic :: Software Development :: Compilers",
+]
+
+[project.scripts]
+veritok = "veritok:main"
+
+[project.optional-dependencies]
+dev = ["pytest>=8"]
+
+[tool.setuptools]
+py-modules = ["veritok"]
+
+[tool.setuptools.dynamic]
+version = { attr = "veritok.__version__" }
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
