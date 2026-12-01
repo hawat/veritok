@@ -1,0 +1,2 @@
+Eval reports land here, one JSON per model, each containing every generation
+so a result can be audited rather than taken on trust.
