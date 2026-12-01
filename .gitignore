@@ -5,3 +5,6 @@ tests/_cli_tmp/
 build/
 dist/
 *.egg-info/
+
+# Launch material, not part of the project
+LAUNCH_HN.md
