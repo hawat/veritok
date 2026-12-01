@@ -1,0 +1,14 @@
+// Records with optional fields: a guard with short-circuiting '&' keeps the
+// missing-key case out of 'gt', and 'rd' folds the survivors.
+//
+//   python3 veritok.py run examples/03_records_and_fold.vt \
+//     --args '[[{"qty": 3}, {"note": 0}, {"qty": 0}, {"qty": 5}], "orders"]'
+//   -> 'ORDERS: 2 rows, 8 units'
+
+f0 (rows:[{S:I}], label:S) -> S !p
+00: fl rows (r:{S:I} -> & (has r "qty") (> (gt r "qty") 0)) : [{S:I}] !p
+01: mp 00 (r:{S:I} -> gt r "qty") : [I] !p
+02: rd 01 0 (acc:I, q:I -> + acc q) : I !p
+03: ln 00 : I !p
+04: jn [(up label), ": ", (ts 03), " rows, ", (ts 02), " units"] "" : S !p
+r 04

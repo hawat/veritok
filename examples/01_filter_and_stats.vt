@@ -1,0 +1,15 @@
+// Pure statistics over a list: filter a range, then aggregate.
+// Everything here is checked before a single instruction runs.
+//
+//   python3 veritok.py run examples/01_filter_and_stats.vt --args '[[4, -2, 91, 7, 2000], 0]'
+//   -> 'kept=3 sum=102 max=91 avg=34'
+
+f0 (nums:[I], lo:I) -> S !p
+00: fl nums (x:I -> & (> x lo) (< x 1000)) : [I] !p
+01: ln 00 : I !p
+02: sm 00 : I !p
+03: mx 00 : I !p
+04: mx [01, 1] : I !p
+05: / 02 04 : I !p
+06: jn ["kept=", (ts 01), " sum=", (ts 02), " max=", (ts 03), " avg=", (ts 05)] "" : S !p
+r 06

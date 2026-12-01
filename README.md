@@ -34,6 +34,8 @@
 | [`veritok.py`](./veritok.py) | Kompletny parser, walidator statyczny, maszyna wirtualna, bridge `@py.*` i CLI. Jeden plik, wyłącznie biblioteka standardowa. |
 | [`tests/test_veritok.py`](./tests/test_veritok.py) | Zestaw testów: 22 przypadki pod pytest albo bez żadnych zależności. |
 | [`pyproject.toml`](./pyproject.toml) | Metadane paczki, punkt wejścia `veritok` i konfiguracja pytest. |
+| [`examples/`](./examples) | Trzy działające programy `.vt` + fabryka manifestu dla CLI. |
+| [`CHANGELOG.md`](./CHANGELOG.md) | Historia wersji, ze wskazaniem zmian łamiących zgodność. |
 | [`LICENSE`](./LICENSE) | MIT. |
 | — | Uwaga o zgodności: w 0.2 etykiety linii wymagają wiodącego zera (`010`, nie `10`), a 4-znakowy hash sygnatury obejmuje zbiór efektów; w 0.3 do hasha weszły też argumenty nazwane, więc funkcje z parametrami domyślnymi mają nowy token. |
 | [`SPEC.md`](./SPEC.md) | Pełna specyfikacja techniczna VeriTok v0.3 (gramatyka EBNF, typy, efekty, opkody, manifest SHA-256, semantyka VM, wyjątki). |

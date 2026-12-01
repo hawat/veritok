@@ -1,0 +1,15 @@
+// The error path, typed. @py.sqrt may fail, so the call site is Res and the
+// function returns Res: ?ok unwraps Ok or returns Err from the whole function.
+// The 4-char hash is the anti-hallucination token: it is derived from the
+// signature AND the effect set, so a made-up call cannot be executed.
+//
+//   python3 veritok.py run examples/02_error_propagation.vt \
+//     --args '[16.0]' --manifest examples.tools:bridge
+//   -> Ok(5.0)        and for --args '[-9.0]' -> Err('ValueError: math domain error')
+
+f0 (x:F) -> Res[F] !e
+00: @py.sqrt#422a x : Res !e
+01: ?ok 00 : F !e
+02: + 01 1.0 : F !p
+03: Ok 02 : Res[F] !p
+r 03

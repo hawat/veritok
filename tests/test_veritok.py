@@ -828,6 +828,43 @@ def test_cli() -> None:
     print("[TEST 21 PASS] CLI: check/run/manifest, kody wyjścia 0/1/2")
 
 
+def test_examples_are_valid_and_produce_documented_output() -> None:
+    """każdy przykład z examples/ waliduje się i daje wynik z własnego komentarza"""
+    from examples.tools import bridge as example_bridge
+
+    root = Path(__file__).resolve().parent.parent
+    examples = sorted((root / "examples").glob("*.vt"))
+    assert len(examples) == 3, [p.name for p in examples]
+
+    example_interp = VeriTokInterpreter(example_bridge().manifest)
+    expected = {
+        "01_filter_and_stats.vt": (
+            [[4, -2, 91, 7, 2000], 0],
+            "kept=3 sum=102 max=91 avg=34",
+        ),
+        "02_error_propagation.vt": ([16.0], Ok(5.0)),
+        "03_records_and_fold.vt": (
+            [[{"qty": 3}, {"note": 0}, {"qty": 0}, {"qty": 5}], "orders"],
+            "ORDERS: 2 rows, 8 units",
+        ),
+    }
+    for path in examples:
+        source = path.read_text(encoding="utf-8")
+        problems = example_interp.diagnose(source)
+        assert not problems, [p.message for p in problems]
+        args, want = expected[path.name]
+        got = example_interp.run(source, entry="f0", args=args)
+        assert got == want, (path.name, got, want)
+
+    # The failing branch of the error-propagation example, also as documented.
+    sqrt_example = (root / "examples" / "02_error_propagation.vt").read_text(
+        encoding="utf-8"
+    )
+    failed = example_interp.run(sqrt_example, entry="f0", args=[-9.0])
+    assert isinstance(failed, Err) and "ValueError" in failed.error
+    print(f"[TEST 22 PASS] {len(examples)} przykłady walidują się i dają opisany wynik")
+
+
 # ---------------------------------------------------------------------------
 # Standalone runner: `python3 tests/test_veritok.py` (no pytest required)
 # ---------------------------------------------------------------------------
