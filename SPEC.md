@@ -1,50 +1,52 @@
-# Specyfikacja języka VeriTok (v0.2)
+# The VeriTok language specification
 
-Ten dokument opisuje kompletną składnię, statyczny system typów i efektów, protokół weryfikacji API oraz semantykę wykonawczą interpretera [`veritok.py`](./veritok.py).
+This document defines the complete syntax, the static type and effect systems, the API verification protocol and the execution semantics of the interpreter in [`veritok.py`](./veritok.py).
 
----
-
-## 1. Struktura programu i składnia SSA
-
-Program VeriTok składa się z jednej lub wielu definicji funkcji w płaskiej strukturze (brak wcięć, brak nawiasów klamrowych otaczających bloki).
-
-### 1.1. Komentarze i białe znaki
-
-- Puste linie są ignorowane.
-- Komentarze liniowe zaczynające się od `//` lub `#` (poza literałami napisowymi oraz poza `#<hash>` w wywołaniach `@ns.func#hash`) są ignorowane.
-- Literały napisowe są tekstem Unicode i nie podlegają żadnej konwersji kodowania — `"zażółć gęślą jaźń 🦫"` dociera do runtime'u bez zmian. Rozpoznawane sekwencje ucieczki: `\n`, `\t`, `\r`, `\0`, `\a`, `\b`, `\f`, `\v`, `\\`, `\"`, `\'`, `\xHH`, `\uHHHH`, `\UHHHHHHHH`. Nieznana sekwencja (np. `\d` w `"\d+"`) jest zachowywana dosłownie, tak jak w Pythonie; uszkodzony `\x` / `\u` / `\U` daje `VeriTokSyntaxError`.
-- Warunek dla `#` jako komentarza: musi znajdować się na początku linii lub być poprzedzony białym znakiem (dzięki temu `@py.sqrt#422a` nie jest obcinane).
-
-### 1.2. Definicja funkcji
-
-```text
-f<id> (<param1>:<typ1>, <param2>:<typ2>, ...) -> <typ_zwrotny> <efekty>
-<instrukcje...>
-r <rejestr>
-```
-
-- Nazwa funkcji musi zaczynać się od litery `f` i pasować do `^f[A-Za-z0-9_]+$` (np. `f0`, `f1`, `f_main`).
-- Nazwy parametrów muszą być unikalne, pasować do `^[A-Za-z_][A-Za-z0-9_]*$` i nie mogą być równe `T` ani `F` (zarezerwowane literały logiczne).
-- Adnotacja `<efekty>` na końcu nagłówka funkcji jest **obowiązkowa**.
-- Ciało funkcji musi kończyć się instrukcją powrotu `r <rejestr>` (lub `r _` dla typu zwrotnego `V`). Po `r` w obrębie tej samej funkcji nie mogą występować żadne dodatkowe instrukcje.
-
-### 1.3. Instrukcje SSA i rejestry
-
-```text
-<numer_linii>: <opkod> <argumenty...> : <typ_wynikowy> <efekty>
-```
-
-- **Ciągłość linii:** Pierwsza instrukcja w funkcji musi mieć numer `00`, kolejna `01`, następnie `02` itd. (`line_index == 0, 1, 2, ...`). Przeskok lub duplikat numeru powoduje `LineNumberError`.
-- **Etykieta linii musi mieć wiodące zero** (`^0[0-9]+$`): `00`, `01`, ... `09`, a dalej `010`, `011`, ... Etykieta `0` ani `10` nie jest poprawna i daje `LineNumberError`. Ta reguła jest tym, co czyni rozróżnienie rejestru od literału całkowitym (patrz niżej).
-- **Niemutowalność SSA:** Wynik instrukcji z linii `00` zostaje zapisany w rejestrze `00` i nie może zostać nadpisany ani przesłonięty przez parametr o tej samej nazwie.
-- **Rozróżnianie rejestrów i literałów liczbowych** jest całkowite i niezależne od kontekstu — ten sam token znaczy to samo w każdym miejscu programu:
-  - Token pasujący do `^0[0-9]+$` (np. `00`, `01`, `09`, `010`, `012`) jest **zawsze** odwołaniem do rejestru. Odwołanie do niezdefiniowanego lub przyszłego rejestru powoduje natychmiastowy błąd `RegisterError`.
-  - Każda inna liczba całkowita (np. `0`, `1`, `2`, `10`, `42`, `-5`) jest **zawsze** literałem typu `I`.
-  - Dzięki temu `011: + 010 10 : I !p` znaczy jednoznacznie „rejestr `010` plus literał `10`". Nie istnieje token, którego znaczenie zależy od tego, które linie zdefiniowano wcześniej.
+The version is `veritok.__version__`. Two things are part of the public contract and never change silently: the **SSA source syntax** and the **4-char API signature hash**, because the hash is embedded in every generated program and in every system prompt. [`CHANGELOG.md`](./CHANGELOG.md) records when they changed.
 
 ---
 
-## 2. Gramatyka formalna (EBNF)
+## 1. Program structure and SSA syntax
+
+A VeriTok program is one or more function definitions in a flat structure: no indentation, no braces around blocks.
+
+### 1.1. Comments and whitespace
+
+- Blank lines are ignored.
+- Line comments starting with `//` or `#` are ignored, except inside string literals and except the `#<hash>` of an `@ns.func#hash` call.
+- For `#` to start a comment it must be at the beginning of the line or preceded by whitespace. That is what keeps `@py.sqrt#422a` from being truncated.
+- String literals are Unicode text and go through no encoding conversion — `"zażółć gęślą jaźń 🦫"` reaches the runtime unchanged. Recognised escapes: `\n`, `\t`, `\r`, `\0`, `\a`, `\b`, `\f`, `\v`, `\\`, `\"`, `\'`, `\xHH`, `\uHHHH`, `\UHHHHHHHH`. An unknown escape (for example `\d` in `"\d+"`) is kept verbatim, as CPython does; a malformed `\x` / `\u` / `\U` is a `VeriTokSyntaxError`.
+
+### 1.2. Function definition
+
+```text
+f<id> (<param1>:<type1>, <param2>:<type2>, ...) -> <return_type> <effects>
+<instructions...>
+r <register>
+```
+
+- A function name must start with `f` and match `^f[A-Za-z0-9_]+$` (`f0`, `f1`, `f_main`).
+- Parameter names must be unique, must match `^[A-Za-z_][A-Za-z0-9_]*$` and may not be `T` or `F` (the reserved boolean literals).
+- The `<effects>` annotation at the end of the header is **mandatory**.
+- The body must end with a return statement `r <register>` (or `r _` for the return type `V`). No further instruction may follow `r` within the same function.
+
+### 1.3. SSA instructions and registers
+
+```text
+<line_label>: <opcode> <args...> : <result_type> <effects>
+```
+
+- **Line continuity.** The first instruction of a function must be `00`, the next `01`, then `02` and so on (`line_index == 0, 1, 2, ...`). A gap or a duplicate is a `LineNumberError`.
+- **A line label must carry a leading zero** (`^0[0-9]+$`): `00`, `01`, ... `09`, and then `010`, `011`, ... Neither `0` nor `10` is a valid label, and both are a `LineNumberError`. This rule is what makes the register/literal distinction total (below).
+- **SSA immutability.** The result of line `00` is stored in register `00`; it cannot be reassigned, nor shadowed by a parameter of the same name.
+- **Registers and integer literals are distinguished totally and without context** — the same token means the same thing everywhere in the program:
+  - A token matching `^0[0-9]+$` (`00`, `01`, `09`, `010`, `012`) is **always** a register reference. A reference to an undefined or future register is an immediate `RegisterError`.
+  - Every other integer (`0`, `1`, `2`, `10`, `42`, `-5`) is **always** a literal of type `I`.
+  - So `011: + 010 10 : I !p` unambiguously means "register `010` plus the literal `10`". No token's meaning depends on which lines were defined before it.
+
+---
+
+## 2. Formal grammar (EBNF)
 
 ```ebnf
 program        := { function_def } ;
@@ -81,10 +83,6 @@ expr           := bin_op expr expr
 lambda         := "(" lambda_param { "," lambda_param } "->" expr ")" ;
 lambda_param   := ident ":" type ;
 kwarg          := ident "=" expr ;        (* no spaces around '=' *)
-
-builtin_op     := "!" | "ln" | "sm" | "mn" | "mx" | "srt" | "rv" | "rd"
-                | "rng" | "has" | "kz" | "vz" | "sp" | "jn" | "up" | "lo"
-                | "tr" | "sub" | "ts" | "tf" | "ti" ;
 api_call       := "@" ident "." dotted_ident "#" hex4 ;
 
 atom           := float_lit | int_lit | str_lit | "T" | "F" | "~" | "_"
@@ -96,8 +94,13 @@ dict_lit       := "{" [ expr ":" expr { "," expr ":" expr } ] "}" ;
 bin_op         := "+" | "-" | "*" | "/" | "%" | "=" | "!=" | "<" | ">" | "<=" | ">="
                 | "&" | "|" ;
 
-type           := prim_type | "[" type "]" | "{" type ":" type "}" | type "?" ;
-prim_type      := "I" | "F" | "S" | "B" | "V" | "Obj" | "Res" ;
+builtin_op     := "!" | "ln" | "sm" | "mn" | "mx" | "srt" | "rv" | "rd"
+                | "rng" | "has" | "kz" | "vz" | "sp" | "jn" | "up" | "lo"
+                | "tr" | "sub" | "ts" | "tf" | "ti" ;
+
+type           := prim_type | "[" type "]" | "{" type ":" type "}"
+                | "Res" [ "[" type "]" ] | type "?" ;
+prim_type      := "I" | "F" | "S" | "B" | "V" | "Obj" ;
 
 effects        := "!p" | effect_flag { effect_flag } ;
 effect_flag    := "!e" | "!io" | "!st" ;
@@ -105,156 +108,161 @@ effect_flag    := "!e" | "!io" | "!st" ;
 
 ---
 
-## 3. System typów
+## 3. The type system
 
-### 3.1. Typy i literały
+### 3.1. Types and literals
 
-| Zapis | Znaczenie | Odpowiednik Pythona | Przykładowe literały |
+| Notation | Meaning | Python equivalent | Example literals |
 | --- | --- | --- | --- |
-| `I` | Liczba całkowita | `int` | `0`, `42`, `-7` |
-| `F` | Liczba zmiennoprzecinkowa | `float` | `1.23`, `-0.5`, `3.0`, `.5`, `2.`, `1e3`, `-1.5e-2` |
-| `S` | Łańcuch znaków | `str` | `"hello"`, `'a:b'` |
-| `B` | Wartość logiczna | `bool` | `T` (True), `F` (False) |
-| `V` | Brak wartości (void) | `None` | `_` |
-| `[T]` | Lista jednorodna elementów `T` | `list[T]` | `[1, 2, 3]`, `[]` |
-| `{K:V}` | Słownik kluczy `K` i wartości `V` | `dict[K, V]` | `{"a": 1}`, `{}` |
-| `Obj` | Dowolny obiekt (typ górny / dynamiczny) | `Any` / `object` | dowolna wartość |
-| `T?` | Typ opcjonalny (`Optional[T]`) | `T \| None` | wartość `T` lub `~` (`None`) |
-| `Res` | Wynik mogący zawierać błąd (`Result`) o nieznanym payloadzie; skrót od `Res[Obj]` | `Ok(val)` / `Err(msg)` | `Ok(42)`, `Err("fail")` |
-| `Res[T]` | Wynik z payloadem typu `T` — `?ok` daje `T` bez utraty typowania | `Ok(T)` / `Err(str)` | `Ok(4.0)` dla `Res[F]` |
+| `I` | Integer | `int` | `0`, `42`, `-7` |
+| `F` | Floating point | `float` | `1.23`, `-0.5`, `3.0`, `.5`, `2.`, `1e3`, `-1.5e-2` |
+| `S` | String | `str` | `"hello"`, `'a:b'` |
+| `B` | Boolean | `bool` | `T` (true), `F` (false) |
+| `V` | No value (void) | `None` | `_` |
+| `[T]` | Homogeneous list of `T` | `list[T]` | `[1, 2, 3]`, `[]` |
+| `{K:V}` | Dict from `K` to `V` | `dict[K, V]` | `{"a": 1}`, `{}` |
+| `Obj` | Any object (the top / dynamic type) | `Any` / `object` | any value |
+| `T?` | Optional (`Optional[T]`) | `T \| None` | a `T`, or `~` (`None`) |
+| `Res` | Result with an unknown payload; sugar for `Res[Obj]` | `Ok(val)` / `Err(msg)` | `Ok(42)`, `Err("fail")` |
+| `Res[T]` | Result carrying a `T`, so `?ok` yields `T` without losing the type | `Ok(T)` / `Err(str)` | `Ok(4.0)` for `Res[F]` |
 
-### 3.2. Reguły kompatybilności typów (`is_type_compatible`)
+### 3.2. Type compatibility (`is_type_compatible`)
 
-Walidator sprawdza, czy typ wywnioskowany `actual` może trafić do miejsca oczekującego `expected`:
+The validator asks whether an inferred type `actual` may flow into a slot expecting `expected`:
 
-1. **Równość:** `actual == expected` → dozwolone.
-2. **Puste kolekcje:** puste `[]` i `{}` mają wewnętrzny element wildcard i pasują do dowolnego `[T]` lub `{K:V}`.
-3. **`Obj` jako typ uniwersalny:** dowolny `T` jest kompatybilny z `Obj`, a `Obj` może zostać przypisany do typu docelowego `T` (ułatwia pracę z dynamicznym JSON / `@py.*`).
-4. **Opcjonalność (`T?`):**
-   - `~` (`_Null`) pasuje do dowolnego `T?`, ale **nie** pasuje do zwykłego `T` (wymaga rozpakowania przez `?df`).
-   - Wartość typu `T` jest kompatybilna z `T?`.
-   - `U?` jest kompatybilne z `T?`, jeśli `U` jest kompatybilne z `T`.
-   - `T?` **nie** jest bezpośrednio kompatybilne z `T` — należy użyć `?df`.
-5. **Kontenery:** `[U]` pasuje do `[T]` gdy `U` pasuje do `T`; analogicznie `{K1:V1}` do `{K2:V2}`.
-6. **`Res[U]` pasuje do `Res[T]`**, gdy `U` pasuje do `T`. `Err(...)` ma payload wildcard, więc wpada do każdego `Res[T]`. Bare `Res` to `Res[Obj]`, czyli payload dynamiczny.
-7. **Brak automatycznej konwersji między `I`, `F`, `S`, `B`, `Res`:** `I` nie pasuje bezpośrednio do `F` (np. konwersja `02` z `I` na `F`: `* 02 1.0 : F !p`), a `Res` nie pasuje do `F` (wymaga `?ok`).
+1. **Equality.** `actual == expected` is allowed.
+2. **Empty collections.** An empty `[]` or `{}` carries a wildcard element type and fits any `[T]` or `{K:V}`.
+3. **`Obj` as the universal type.** Any `T` is compatible with `Obj`, and `Obj` may be assigned to a target type `T` (which is what makes dynamic JSON and unannotated `@py.*` functions usable).
+4. **Optionality (`T?`).**
+   - `~` (`_Null`) fits any `T?`, but **not** a plain `T` — that needs unwrapping with `?df`.
+   - A value of type `T` is compatible with `T?`.
+   - `U?` is compatible with `T?` when `U` is compatible with `T`.
+   - `T?` is **not** directly compatible with `T`; use `?df`.
+5. **Containers.** `[U]` fits `[T]` when `U` fits `T`; likewise `{K1:V1}` into `{K2:V2}`.
+6. **`Res[U]` fits `Res[T]`** when `U` fits `T`. `Err(...)` has a wildcard payload, so it fits every `Res[T]`. Bare `Res` is `Res[Obj]`, that is, a dynamic payload.
+7. **No implicit conversion between `I`, `F`, `S`, `B` and `Res`.** `I` does not fit `F` directly (use `tf`), and `Res` does not fit `F` (use `?ok`).
 
-> **`Obj` jest typem sprawdzanym dynamicznie, nie obejściem systemu typów.** Reguła 3 przepuszcza `Obj` w obie strony, bo inaczej nieadnotowane funkcje Pythona (`math.sqrt`, `json.loads`) byłyby bezużyteczne. W zamian VM weryfikuje deklarowany typ **każdej** instrukcji, argumentu wywołania i argumentu wejściowego (`runtime_type_matches`), więc `Obj`, który skłamał, wywala się w `TypeContractError` dokładnie na tej linii, która go zadeklarowała — nie trzy linie dalej na niezrozumiałym błędzie operatora. Adnotowanie funkcji Pythona przenosi tę kontrolę z fazy 2 do fazy 1 (`Res[F]` zamiast `Res`).
-> Kontrola kontenerów jest ograniczona do `MAX_CHECKED_ELEMENTS` (256) elementów, żeby koszt pozostał ograniczony; wyłącza ją `VeriTokVM(check_types=False)` (~20-40% szybciej na ciasnej arytmetyce).
-
----
-
-## 4. System efektów ubocznych
-
-### 4.1. Dostępne flagi efektów
-
-- `!p` — **Pure**: brak efektów ubocznych (pusty zbiór efektów). Nie wolno łączyć `!p` z innymi flagami (np. `!p!e` jest błędem składni).
-- `!e` — **Error**: możliwość wystąpienia błędu lub wczesnego zwrotu `Err` (np. `?ok`, wywołania `@py.*`).
-- `!io` — **I/O**: operacje wejścia/wyjścia (np. `print`, `open`, sieć, zapis do plików).
-- `!st` — **State**: mutacja lub odczyt stanu zewnętrznego.
-
-Flagi można łączyć w dowolnej kolejności (np. `!io!e`, `!st!e`). Kanoniczna kolejność formatowania to `!io`, `!st`, `!e`.
-
-### 4.2. Reguła propagacji efektów
-
-Dla każdej instrukcji $i$ w funkcji $f$ muszą zachodzić dwie relacje zbiorów efektów:
-
-$$\text{required}(i) \subseteq \text{declared}(i) \subseteq \text{effects}(f)$$
-
-1. Jeśli instrukcja deklaruje mniej efektów niż wymaga opkod/API/lambda (np. próbuje ukryć `!io` opisując linię jako `!p`) → `EffectViolationError`.
-2. Jeśli instrukcja deklaruje efekt nieobecny w nagłówku funkcji (np. instrukcja `!io` lub `!e` wewnątrz funkcji `!p`) → `EffectViolationError`.
+> **`Obj` is a dynamically checked type, not a hole in the type system.** Rule 3 lets `Obj` flow both ways, because otherwise unannotated Python functions (`math.sqrt`, `json.loads`) would be useless. In exchange, the VM verifies the declared type of **every** instruction, call argument and entry argument (`runtime_type_matches`), so an `Obj` that lied fails with a `TypeContractError` on exactly the line that declared it — not three lines later on an inscrutable operator error. Annotating the Python function moves that check from phase 2 to phase 1 (`Res[F]` instead of `Res`).
+>
+> Container checks are bounded to `MAX_CHECKED_ELEMENTS` (256) elements to keep the cost bounded, and `VeriTokVM(check_types=False)` turns them off entirely (roughly 20–40% faster on tight arithmetic).
 
 ---
 
-## 5. Katalog opkodów
+## 4. The effect system
 
-### 5.1. Arytmetyka, logika i porównania
+### 4.1. Effect flags
 
-| Opkod | Składnia | Dozwolone typy argumentów | Typ wynikowy | Wymagane efekty |
+- `!p` — **pure**: no side effects (the empty effect set). `!p` may not be combined with anything else; `!p!e` is a syntax error.
+- `!e` — **error**: may fail or return `Err` early (`?ok`, `@py.*` calls).
+- `!io` — **I/O**: input and output (printing, files, network).
+- `!st` — **state**: reading or mutating external state.
+
+Flags combine in any order (`!io!e`, `!st!e`). The canonical formatting order is `!io`, `!st`, `!e`.
+
+### 4.2. The propagation rule
+
+For every instruction *i* in a function *f*, two set relations must hold:
+
+```
+required(i) ⊆ declared(i) ⊆ effects(f)
+```
+
+1. An instruction that declares fewer effects than its opcode, API entry or lambda requires — for example trying to hide `!io` behind `!p` — is an `EffectViolationError`.
+2. An instruction that declares an effect the function header does not have — an `!io` or `!e` line inside a `!p` function — is an `EffectViolationError`.
+
+---
+
+## 5. Opcode catalogue
+
+### 5.1. Arithmetic, logic and comparison
+
+| Opcode | Syntax | Argument types | Result | Required effects |
 | --- | --- | --- | --- | --- |
-| `+` | `+ a b` | `(I,I)->I`, `(I\|F,I\|F)->F`, `(S,S)->S`, `([T],[T])->[T]` | j.w. | `!p` |
-| `-`, `*` | `- a b`, `* a b` | `(I,I)->I`, `(I\|F,I\|F)->F` | j.w. | `!p` |
-| `/` | `/ a b` | `(I,I)->F` (lub `I` jeśli linia deklaruje `: I`, wtedy `//`), `(I\|F,I\|F)->F` | `F` / `I` | `!p` |
-| `%` | `% a b` | `(I,I)->I`, `(I\|F,I\|F)->F` | j.w. | `!p` |
-| `=`, `!=` | `= a b`, `!= a b` | typy kompatybilne lub `(I, F)` | `B` | `!p` |
-| `<`, `>`, `<=`, `>=` | `< a b`, `> a b` | oba numeryczne (`I`/`F`) lub oba `S` | `B` | `!p` |
-| `&`, `\|` | `& a b`, `\| a b` | oba `B` | `B` | `!p` |
+| `+` | `+ a b` | `(I,I)->I`, `(I\|F,I\|F)->F`, `(S,S)->S`, `([T],[T])->[T]` | as shown | `!p` |
+| `-`, `*` | `- a b`, `* a b` | `(I,I)->I`, `(I\|F,I\|F)->F` | as shown | `!p` |
+| `/` | `/ a b` | `(I,I)->F`, or `I` when the line declares `: I` (then `//`), `(I\|F,I\|F)->F` | `F` / `I` | `!p` |
+| `%` | `% a b` | `(I,I)->I`, `(I\|F,I\|F)->F` | as shown | `!p` |
+| `=`, `!=` | `= a b`, `!= a b` | compatible types, or `(I, F)` | `B` | `!p` |
+| `<`, `>`, `<=`, `>=` | `< a b`, `> a b` | both numeric (`I`/`F`) or both `S` | `B` | `!p` |
+| `&`, `\|` | `& a b`, `\| a b` | both `B` | `B` | `!p` |
 
-> Dzielenie/modulo przez `0` w runtime zgłasza `VeriTokRuntimeError`.
-> `&` i `\|` **skracają wyliczanie**: prawa strona jest wyliczana tylko wtedy, gdy lewa nie rozstrzyga wyniku. Dzięki temu działa idiom straży, bez którego trzeba było zagnieżdżać `?`:
+> Division or modulo by `0` raises `VeriTokRuntimeError` at runtime.
+>
+> `&` and `\|` **short-circuit**: the right-hand side is evaluated only when the left-hand side does not already decide the result. That is what makes the guard idiom work, which previously required nesting `?`:
 >
 > ```text
 > 00: fl rows (r:{S:I} -> & (has r "qty") (> (gt r "qty") 0)) : [{S:I}] !p
 > ```
 >
-> Walidator nadal wymaga **sumy** efektów obu stron — deklarowane efekty są ograniczeniem górnym, więc skracanie pozostaje zgodne z regułą z §4.2. Negacja to opkod `!` z §5.5 (`! 00`), niezależny od adnotacji efektów `!p` / `!e`, która stoi w innym slocie linii.
+> The validator still requires the **union** of both sides' effects. Declared effects are an upper bound, so short-circuiting stays consistent with the rule in §4.2. Negation is the `!` opcode from §5.5 (`! 00`), unrelated to the `!p` / `!e` effect annotation, which lives in a different slot of the line.
 
-### 5.2. Kolekcje i lambdy `(x:Typ -> wyrażenie)`
+### 5.2. Collections and lambdas
 
-Ciało lambdy może używać operatorów prefiksowych, zagnieżdżonych podwyrażeń w nawiasach `(> (* x 2) 10)`, zewnętrznych rejestrów zdefiniowanych przed bieżącą linią oraz wywołań API.
+A lambda body may use prefix operators, nested parenthesised subexpressions (`(> (* x 2) 10)`), outer registers defined before the current line, and API calls.
 
-Lambda przyjmuje **jeden lub więcej parametrów** rozdzielonych przecinkiem: `(x:I -> * x 2)` dla `mp` / `fl` / `srt`, `(acc:A, x:T -> expr)` dla `rd` (§5.5). Liczba parametrów musi zgadzać się z opkodem — inaczej `VeriTokSyntaxError` już przy parsowaniu. Nazwy parametrów nie mogą być równe `T` ani `F` i nie mogą się powtarzać.
+A lambda takes **one or more** comma-separated parameters: `(x:I -> * x 2)` for `mp` / `fl` / `srt`, and `(acc:A, x:T -> expr)` for `rd` (§5.5). The count must match the opcode, otherwise the parser rejects it with a `VeriTokSyntaxError`. Parameter names may not be `T` or `F`, and may not repeat.
 
-| Opkod | Składnia | Semantyka | Wymagania statyczne | Efekty |
+| Opcode | Syntax | Semantics | Static requirements | Effects |
 | --- | --- | --- | --- | --- |
-| `mp` | `mp col (x:T -> expr)` | Mapowanie elementów listy `col` | `col: [T]`; `expr: U`; wynik `[U]` | efekty z `col` i `expr` |
-| `fl` | `fl col (x:T -> pred)` | Filtrowanie listy `col` | `col: [T]`; `pred: B`; wynik `[T]` | efekty z `col` i `pred` |
-| `gt` | `gt col key` | Pobranie elementu listy/słownika | lista `[T]` + indeks `I` lub słownik `{K:V}` + klucz `K` | efekty argumentów |
+| `mp` | `mp col (x:T -> expr)` | Map over the list `col` | `col: [T]`; `expr: U`; result `[U]` | from `col` and `expr` |
+| `fl` | `fl col (x:T -> pred)` | Filter the list `col` | `col: [T]`; `pred: B`; result `[T]` | from `col` and `pred` |
+| `gt` | `gt col key` | Index a list or look up a dict | list `[T]` + index `I`, or dict `{K:V}` + key `K` | from the arguments |
 
-**Zachowanie `gt` w runtime dla brakującego klucza lub indeksu poza zakresem:**
-- Jeśli instrukcja deklaruje typ opcjonalny `T?` (np. `02: gt 01 "score" : I? !p`), brakujący klucz/indeks zwraca `None` (`~`).
-- Jeśli instrukcja deklaruje typ nieopcjonalny `T` (np. `02: gt 01 0 : I !p`), brakujący klucz/indeks zgłasza `VeriTokRuntimeError`.
+**`gt` at runtime, for a missing key or an out-of-range index:**
 
-### 5.3. Kontrola przepływu i typy `Res` / `T?`
+- If the instruction declares an optional type `T?` (`02: gt 01 "score" : I? !p`), a missing key or index yields `None` (`~`).
+- If it declares a non-optional `T` (`02: gt 01 0 : I !p`), a missing key or index raises `VeriTokRuntimeError`.
 
-| Opkod | Składnia | Semantyka | Wymagania statyczne | Wymagane efekty |
+### 5.3. Control flow, `Res` and `T?`
+
+| Opcode | Syntax | Semantics | Static requirements | Required effects |
 | --- | --- | --- | --- | --- |
-| `?` | `? cond a b` | Wybór warunkowy (`a` gdy `cond=T`, inaczej `b`) | `cond: B`; `a` i `b` kompatybilne | suma efektów argumentów |
-| `?ok` | `?ok res_reg` | Jeśli `Ok(v)` zwraca `v`; jeśli `Err(m)` natychmiast przerywa funkcję zwracając `Err(m)` | `res_reg: Res[T]` → wynik `T` (dla bare `Res` wynik to `Obj` weryfikowany w runtime); **funkcja musi zwracać `Res`** (lub `Obj`) | wymaga `!e` |
-| `?df` | `?df opt default` | Jeśli `opt` to `~`, zwraca `default`; inaczej wartość `opt` | `opt: T?`; `default: T`; wynik `T` | suma efektów argumentów |
-| `Ok` / `Err` | `Ok val` / `Ok(val)`, `Err msg` / `Err(msg)` | Konstruktory wariantów `Res` | dla `Err`: `msg: S`; wynik `Res` | efekty argumentu |
+| `?` | `? cond a b` | Conditional (`a` when `cond` is true, else `b`); only the chosen branch is evaluated | `cond: B`; `a` and `b` compatible | union of the arguments |
+| `?ok` | `?ok res_reg` | For `Ok(v)` yields `v`; for `Err(m)` returns `Err(m)` from the whole function immediately | `res_reg: Res[T]` yields `T` (bare `Res` yields `Obj`, verified at runtime); **the function must return `Res`** (or `Obj`) | `!e` |
+| `?df` | `?df opt default` | If `opt` is `~`, yields `default`, else the value of `opt`; `default` is evaluated lazily | `opt: T?`; `default: T`; result `T` | union of the arguments |
+| `Ok` / `Err` | `Ok val` / `Ok(val)`, `Err msg` / `Err(msg)` | Constructors of the `Res` variants | for `Err`: `msg: S`; result `Res` | from the argument |
 
-### 5.4. Wywołania zewnętrznych API oraz funkcji użytkownika
+### 5.4. Calls to external APIs and user functions
 
-- **Zewnętrzne API:** `@<namespace>.<func>#<4_char_hash> <args...> [<nazwa>=<expr> ...]`
-  - Musi istnieć w `Manifest` pod `(namespace, func)`.
-  - 4-znakowy hash musi dokładnie odpowiadać hashowi z manifestu (porównanie case-insensitive).
-  - Liczba i typy argumentów oraz typ zwracany muszą zgadzać się z wpisem w manifeście.
-  - Efekty wpisu manifestu muszą być zawarte w efektach instrukcji.
-  - **Argumenty nazwane:** parametry Pythona z wartością domyślną i `KEYWORD_ONLY` trafiają do manifestu jako `nazwa?=Typ` i wywołuje się je przez `indent=2` (bez spacji wokół `=`; wartością może być dowolne wyrażenie w nawiasach, np. `retries=(+ n 1)`). Nazwa musi istnieć w manifeście — literówka to `TypeValidationError` w fazie 1 z listą dozwolonych nazw. Argument pozycyjny nie może stać po nazwanym, a nazwa nie może się powtórzyć.
-- **Funkcje użytkownika:** `f<id> <args...>` (tylko pozycyjnie — argument nazwany daje `VeriTokSyntaxError`)
-  - Sprawdza liczbę/typy argumentów, typ zwrotny i propagację `callee.effects <= instr.effects`.
-  - Maksymalna głębokość wywołań w VM wynosi domyślnie `64` (`max_call_depth`).
+- **External API:** `@<namespace>.<func>#<4_char_hash> <args...> [<name>=<expr> ...]`
+  - It must exist in the `Manifest` under `(namespace, func)`.
+  - The 4-char hash must match the manifest's exactly (case-insensitively).
+  - Argument count, argument types and the return type must match the manifest entry.
+  - The entry's effects must be contained in the instruction's effects.
+  - **Keyword arguments:** Python parameters with a default and `KEYWORD_ONLY` parameters enter the manifest as `name?=Type` and are passed as `indent=2` (no spaces around `=`; the value may be any parenthesised expression, for example `retries=(+ n 1)`). The name must exist in the manifest — a typo is a phase-1 `TypeValidationError` listing the accepted names. A positional argument may not follow a keyword one, and a name may not repeat.
+- **User functions:** `f<id> <args...>` — positional only; a keyword argument is a `VeriTokSyntaxError`.
+  - Argument count and types, the return type and the propagation `callee.effects ⊆ instr.effects` are all checked.
+  - The VM's call depth defaults to `64` (`max_call_depth`).
 
-### 5.5. Biblioteka wbudowana
+### 5.5. The builtin library
 
-Opkody poniżej są **częścią języka**, nie wpisami manifestu: nie mają hasha sygnatury (literówka w nazwie opkodu jest odrzucana już przez parser) i nie trzeba ich wstrzykiwać w prompt. Wszystkie są czyste (`!p`); wymagane efekty instrukcji to suma efektów argumentów i ciała lambdy.
+These opcodes are **part of the language**, not manifest entries: they have no signature hash (a misspelled opcode is already rejected by the parser) and they cost no prompt budget. All are pure (`!p`); an instruction's required effects are the union of its arguments' and its lambda body's effects.
 
-| Opkod | Składnia | Argumenty | Typ wynikowy |
+| Opcode | Syntax | Arguments | Result |
 | --- | --- | --- | --- |
 | `!` | `! b` | `B` | `B` |
-| `ln` | `ln col` | `[T]`, `{K:V}` lub `S` | `I` |
-| `sm` | `sm col` | `[I]` → `I`, `[F]` → `F` | j.w. |
-| `mn`, `mx` | `mn col` | `[T]`, `T` porównywalne (`I`/`F`/`S`) | `T` |
-| `srt` | `srt col` lub `srt col (x:T -> klucz)` | `[T]`; klucz porównywalny | `[T]` |
+| `ln` | `ln col` | `[T]`, `{K:V}` or `S` | `I` |
+| `sm` | `sm col` | `[I]` → `I`, `[F]` → `F` | as shown |
+| `mn`, `mx` | `mn col` | `[T]` with `T` orderable (`I`/`F`/`S`) | `T` |
+| `srt` | `srt col`, or `srt col (x:T -> key)` | `[T]`; an orderable key | `[T]` |
 | `rv` | `rv col` | `[T]` | `[T]` |
-| `rd` | `rd col init (acc:A, x:T -> expr)` | `[T]`, `init: A`, ciało → `A` | `A` |
-| `rng` | `rng n` lub `rng a b` | `I` (`[0,n)` albo `[a,b)`) | `[I]` |
-| `has` | `has col key` | lista + element, słownik + klucz, `S` + podnapis | `B` |
+| `rd` | `rd col init (acc:A, x:T -> expr)` | `[T]`, `init: A`, body → `A` | `A` |
+| `rng` | `rng n`, or `rng a b` | `I` (`[0,n)` or `[a,b)`) | `[I]` |
+| `has` | `has col key` | list + element, dict + key, `S` + substring | `B` |
 | `kz`, `vz` | `kz d` | `{K:V}` | `[K]` / `[V]` |
-| `sp` | `sp s sep` | `S`, `S` (separator niepusty) | `[S]` |
+| `sp` | `sp s sep` | `S`, `S` (a non-empty separator) | `[S]` |
 | `jn` | `jn parts sep` | `[S]`, `S` | `S` |
 | `up`, `lo`, `tr` | `up s` | `S` | `S` |
-| `sub` | `sub s od do` | `S`, `I`, `I` (semantyka wycinka Pythona) | `S` |
-| `ts` | `ts v` | dowolna wartość (`str()` Pythona, więc `ts T` to `"True"`) | `S` |
-| `tf`, `ti` | `tf v` | `I`/`F`/`B` (`ti` obcina w stronę zera) | `F` / `I` |
+| `sub` | `sub s from to` | `S`, `I`, `I` (Python slice semantics) | `S` |
+| `ts` | `ts v` | any value (Python `str()`, so `ts T` is `"True"`) | `S` |
+| `tf`, `ti` | `tf v` | `I`/`F`/`B` (`ti` truncates toward zero) | `F` / `I` |
 
-Uwagi:
+Notes:
 
-- `tf` zastępuje idiom `* x 1.0` przy przejściu `I` → `F`.
-- `mn` / `mx` na pustej liście to `VeriTokRuntimeError` (nie ma sensownej wartości do zwrócenia).
-- `rng` dolicza długość wyniku do budżetu kroków (§8.2), więc `rng 100000000` nie wymknie się sandboxowi przez alokację pamięci.
-- **Nie ma `zip`**, bo język nie ma typu krotkowego, a więc i sensownego typu wyniku. Parowanie po indeksie wyraża się przez `rng` + `gt`:
+- `tf` replaces the `* x 1.0` idiom for going from `I` to `F`.
+- `mn` / `mx` of an empty list is a `VeriTokRuntimeError`: there is no sensible value to return.
+- `rng` charges the length of its result against the step budget (§8.2), so `rng 100000000` cannot escape the sandbox by allocating memory.
+- **There is no `zip`**, because the language has no tuple type and therefore no sensible result type. Pair by index with `rng` + `gt`:
 
 ```text
 00: ln a : I !p
@@ -262,33 +270,33 @@ Uwagi:
 02: mp 01 (i:I -> + (gt a i) (gt b i)) : [I] !p
 ```
 
-- Parsowanie napisu na liczbę celowo **nie** jest opkodem: zależy od lokalizacji i polityki błędów, więc należy do manifestu hosta (`bridge.register(int, param_types=["S"], effects="!e")` daje wpis `Res`, a niepoprawny napis wraca jako `Err("ValueError: ...")` i propaguje się przez `?ok`).
+- Parsing a string into a number is deliberately **not** an opcode: it depends on locale and error policy, so it belongs to the host manifest (`bridge.register(int, param_types=["S"], effects="!e")` gives a `Res` entry whose bad input comes back as `Err("ValueError: ...")` and propagates through `?ok`).
 
 ---
 
-## 6. Manifest zewnętrzny i bridge `@py.*`
+## 6. The external manifest and the `@py.*` bridge
 
-### 6.1. Algorytm hasha sygnatury (ochrona przed halucynacjami)
+### 6.1. The signature hash (hallucination protection)
 
-Funkcja `compute_signature_hash(namespace, name, param_types, return_type, effects, variadic=False)` buduje kanoniczny ciąg znaków (`canonical_signature`) i wylicza pierwsze 4 znaki heksadecymalne SHA-256:
+`compute_signature_hash(namespace, name, param_types, return_type, effects, variadic=False, kwarg_types=())` builds a canonical string (`canonical_signature`) and takes the first 4 hex characters of its SHA-256:
 
 ```python
-sig = f"{namespace}.{name}({','.join(str(t) for t in param_types)})->{return_type}"
+sig = f"{namespace}.{name}({','.join(parts)})->{return_type}{format_effects(effects)}"
 sig_hash = hashlib.sha256(sig.encode("utf-8")).hexdigest()[:4]
 ```
 
-Przykład: dla `py.sqrt` z parametrem `F`, wynikiem `Res` i efektem `!e`:
-`py.sqrt(F)->Res!e` → SHA-256 prefix → `422a` → wywołanie w VeriTok: `@py.sqrt#422a`.
+Example: `py.sqrt` with one `F` parameter, returning `Res`, with the effect `!e`:
+`py.sqrt(F)->Res!e` → SHA-256 prefix → `422a` → called in VeriTok as `@py.sqrt#422a`.
 
-**Zbiór efektów jest częścią sygnatury.** Jeśli zmieni się poziom zaufania funkcji, zmienia się też jej token — zacache'owany prompt przestaje walidować, zamiast działać dalej pod kontraktem efektów, który już nie obowiązuje. Funkcja variadyczna dokłada do listy parametrów `...`. **Docstring nie wchodzi do hasha**: poprawianie opisu nie może unieważniać działających programów.
+**The effect set is part of the signature.** If a function's trust level changes, its token changes too, so a cached prompt stops validating instead of running under an effect contract that no longer holds. A variadic function appends `...` to the parameter list, and keyword arguments append `name?=Type`. **The docstring is not part of the hash**: editing prose must not invalidate working programs.
 
-Cały manifest ma własny, niezależny od kolejności rejestracji skrót: `Manifest.digest()` (8 znaków, liczony z `Manifest.canonical()`). Wstrzyknij go razem z manifestem (`describe(digest=True)`) i każ modelowi go odesłać — niezgodność znaczy, że program napisano pod inny zestaw narzędzi.
+The manifest as a whole has its own digest, independent of registration order: `Manifest.digest()` (8 characters, over `Manifest.canonical()`). Inject it together with the manifest (`describe(digest=True)`) and have the model echo it back — a mismatch means the program was written against a different toolset.
 
-### 6.2. Automatyczne mapowanie typów w `PyBridge`
+### 6.2. Automatic type mapping in `PyBridge`
 
-`PyBridge.register(fn, ...)` analizuje `inspect.signature(fn)` oraz `typing.get_type_hints(fn)`:
+`PyBridge.register(fn, ...)` inspects `inspect.signature(fn)` and `typing.get_type_hints(fn)`:
 
-| Adnotacja Pythona | Typ VeriTok |
+| Python annotation | VeriTok type |
 | --- | --- |
 | `int` | `I` |
 | `float` | `F` |
@@ -298,62 +306,63 @@ Cały manifest ma własny, niezależny od kolejności rejestracji skrót: `Manif
 | `list` / `list[T]` / `tuple[T]` | `[Obj]` / `[T]` |
 | `dict` / `dict[K, V]` | `{Obj:Obj}` / `{K:V}` |
 | `Optional[T]` / `T \| None` | `T?` |
-| brak adnotacji / `Any` / `object` | `Obj` |
+| missing / `Any` / `object` | `Obj` |
 
-Uwagi dotyczące `PyBridge`:
-- Parametry z wartością domyślną oraz `KEYWORD_ONLY` stają się **argumentami nazwanymi** (`ManifestEntry.kwarg_types`, renderowane jako `nazwa?=Typ`), więc są osiągalne z VeriTok; `*args` oznacza wpis `variadic=True`, a `**kwargs` pozostaje nieosiągalne, bo nie da się z niego wyczytać nazw. Dla funkcji C bez adnotacji (np. `math.sqrt`, `json.loads`) można jawnie podać `param_types=["F"]`, a zestaw argumentów nazwanych nadpisać przez `kwarg_types={"indent": "I"}` (`{}` usuwa je całkowicie).
-- Domyślnie `wrap_result=True`: typ zwrotny w manifeście to `Res[T]`, gdzie `T` pochodzi z adnotacji zwrotnej funkcji Pythona (`-> float` → `Res[F]`, brak adnotacji → `Res`, czyli `Res[Obj]`).
-- **`effects` należy podawać zawsze.** Efektów nie da się wywnioskować z obiektu Pythona, więc ich brak oznacza założenie najszerszego zbioru: `!io!st!e` (albo `!io!st` bez kanału `Res`). Milczenie kosztuje więc permisywność wołającego, nigdy bezpieczeństwo — funkcję zarejestrowaną bez `effects` może wywołać tylko funkcja VeriTok, która sama deklaruje `!io!st`. (W wersji 0.1 heurystyka zgadywała I/O z nazwy funkcji, przez co `fetch_url` czy `delete_file` trafiały do manifestu jako zwykłe `!e`.)
-- `ManifestEntry.doc` jest wypełniany pierwszą linią docstringa; `Manifest.describe()` dokleja ją po `#`, bo model trafniej wybiera funkcję z jednozdaniowego opisu niż z samych typów.
-- **Przechwytywanie wyjątków:** W runtime VM każde wywołanie `@py.*` jest objęte blokiem `try ... except Exception as exc`. Wyjątek jest zamieniany na `Err(f"{type(exc).__name__}: {exc}")` **tylko wtedy, gdy miejsce wywołania ma kanał `Res`** — czyli przy `wrap_result=True` albo gdy typ zwrotny wpisu w manifeście to `Res`. Dla wpisu z `wrap_result=False` i typem zwrotnym `I` / `F` / `S` / ... zwrócenie `Err` wstrzyknęłoby wartość `Res` do slotu o innym typie statycznym, więc zamiast tego zgłaszany jest `VeriTokRuntimeError`.
-- **Faza 2 zgłasza wyłącznie `VeriTokError`.** Błędy operatorów (`+` na niezgodnych wartościach `Obj`), przekroczenie limitu rekurencji Pythona i każdy inny nieprzewidziany wyjątek hosta są przepakowywane w `VeriTokRuntimeError` z zachowanym `__cause__`. Dzięki temu wołający (np. pętla samonaprawy LLM) zawsze odróżnia błąd programu od awarii środowiska.
+Notes on `PyBridge`:
+
+- Parameters with a default, and `KEYWORD_ONLY` parameters, become **keyword arguments** (`ManifestEntry.kwarg_types`, rendered as `name?=Type`), so they are reachable from VeriTok. `*args` sets `variadic=True`; `**kwargs` stays unreachable, because no names can be read from it. For C functions without annotations (`math.sqrt`, `json.loads`) pass `param_types=["F"]` explicitly, and override the keyword set with `kwarg_types={"indent": "I"}` (`{}` removes it).
+- With `wrap_result=True` (the default) the manifest return type is `Res[T]`, where `T` comes from the callable's return annotation (`-> float` gives `Res[F]`, no annotation gives `Res`, that is `Res[Obj]`).
+- **`effects` should always be passed.** Effects cannot be inferred from a Python object, so omitting them assumes the widest set: `!io!st!e`, or `!io!st` without a `Res` channel. Silence therefore costs the caller permissiveness, never safety — a function registered without `effects` can only be called from a VeriTok function that itself declares `!io!st`.
+- `ManifestEntry.doc` is filled from the first line of the docstring, and `Manifest.describe()` appends it after `#`, because a model picks the right function far more reliably from a one-line description than from bare types.
+- **Exception capture.** Every `@py.*` call runs inside `try ... except Exception as exc`. The exception becomes `Err(f"{type(exc).__name__}: {exc}")` **only where the call site has a `Res` channel** — that is, with `wrap_result=True`, or when the manifest entry's return type is a `Res`. For an entry with `wrap_result=False` returning `I` / `F` / `S`, returning `Err` would inject a `Res` value into a slot of another static type, so a `VeriTokRuntimeError` is raised instead.
+- **Phase 2 raises only `VeriTokError`.** Operator faults (`+` on mismatched `Obj` values), Python's recursion limit and any other unexpected host exception are repackaged as `VeriTokRuntimeError` with `__cause__` preserved, so a caller — an LLM repair loop, for instance — can always tell a program fault from an environment failure.
 
 ---
 
-## 7. Hierarchia wyjątków
+## 7. Exception hierarchy
 
-Każdy wyjątek niesie, poza komunikatem, miejsce powstania (`function`, `line_label`, `source_line`, `raw`), ewentualną podpowiedź (`hint`) oraz dwie metody: `render()` (komunikat + linia źródłowa z daszkiem + podpowiedź) i `to_dict()` (payload `kind` / `phase` / `message` / `function` / `line` / `source_line` / `raw` / `hint`, do przetwarzania przez kod, bez parsowania prozy).
+Besides its message, every exception carries where it came from (`function`, `line_label`, `source_line`, `raw`), an optional `hint`, and two methods: `render()` (message, the offending source line with a caret, and the hint) and `to_dict()` (a `kind` / `phase` / `message` / `function` / `line` / `source_line` / `raw` / `hint` payload, for code to branch on without parsing prose).
 
-`StaticValidator.collect(program)` i `VeriTokInterpreter.diagnose(source)` zwracają **wszystkie** problemy fazy 1 w jednym przebiegu, zamiast przerywać na pierwszym. Jest to możliwe dzięki SSA: późniejsza linia zależy wyłącznie od **deklarowanego** typu rejestrów, które czyta, więc jedna błędna linia nie zatruwa reszty funkcji. Błędy składniowe są odtwarzane per instrukcja (linia dostaje zastępczą instrukcję o deklarowanym typie); problemy strukturalne — zepsuty nagłówek funkcji, brak `r` — pozostają fatalne i wracają same, bo odtwarzanie ich znaczyłoby wymyślanie programu, którego nikt nie napisał.
+`StaticValidator.collect(program)` and `VeriTokInterpreter.diagnose(source)` return **every** phase-1 problem in one pass instead of stopping at the first. SSA is what makes this exact: a later line depends only on the **declared** types of the registers it reads, so one bad line does not poison the rest of the function. Syntax errors are recovered per instruction (the line gets a placeholder instruction with its declared type); structural problems — a malformed function header, a missing `r` — stay fatal and come back alone, because recovering from those would mean inventing a program nobody wrote.
 
 ```text
 VeriTokError
-├── VeriTokValidationError          # Faza 1: błąd wykryty PRZED wykonaniem
-│   ├── VeriTokSyntaxError          # Błąd składniowy
-│   ├── LineNumberError             # Brak ciągłości numeracji linii SSA
-│   ├── RegisterError               # Odwołanie do przyszłego/nieistniejącego rejestru
-│   ├── TypeValidationError         # Niezgodność typów
-│   ├── EffectViolationError        # Naruszenie kontraktu efektów (!p vs !io/!e/!st)
-│   └── ManifestError               # Brak funkcji w manifeście API
-│       └── SignatureHashError      # Błędny 4-znakowy hash (wykryta halucynacja)
-└── VeriTokRuntimeError             # Faza 2: błąd wykonania VM (np. dzielenie przez 0, zły indeks bez T?)
-    ├── TypeContractError           # Wartość w runtime przeczy deklarowanemu typowi (dynamiczna połowa `Obj`)
-    └── ResourceLimitError          # Przekroczony budżet kroków, czasu lub głębokości wywołań
+├── VeriTokValidationError          # Phase 1: found BEFORE execution
+│   ├── VeriTokSyntaxError          # Malformed syntax
+│   ├── LineNumberError             # Broken SSA line continuity
+│   ├── RegisterError               # Future, undefined or invalid register
+│   ├── TypeValidationError         # Type mismatch
+│   ├── EffectViolationError        # Effect contract broken (!p vs !io/!e/!st)
+│   └── ManifestError               # Function missing from the API manifest
+│       └── SignatureHashError      # Wrong 4-char hash (hallucination detected)
+└── VeriTokRuntimeError             # Phase 2: VM fault (division by zero, bad index without T?)
+    ├── TypeContractError           # A runtime value contradicts its declared type
+    └── ResourceLimitError          # Step, time or call-depth budget exceeded
 ```
 
 ---
 
-## 8. Kolejność wyliczania i limity wykonania
+## 8. Evaluation order and execution limits
 
-### 8.1. Instrukcje są wyliczane zachłannie
+### 8.1. Instructions evaluate eagerly
 
-Instrukcje funkcji wykonują się **w kolejności, wszystkie, bezwarunkowo** — numer linii to pozycja w ciągu, nie etykieta skoku. VeriTok nie ma skoków ani pętli, a jedynymi leniwymi miejscami są:
+A function's instructions execute **in order, all of them, unconditionally** — a line label is a position in a sequence, not a jump target. VeriTok has no jumps and no loops, and the only lazy positions are:
 
-- gałęzie `?` (`? cond a b` wylicza tylko wybraną gałąź),
-- wartość domyślna `?df` (wyliczana tylko gdy `opt` to `~`).
+- the branches of `?` (`? cond a b` evaluates only the chosen branch), and
+- the default of `?df` (evaluated only when `opt` is `~`).
 
-Z tego wynika niekoczywista konsekwencja dla rekurencji: **warunek bazowy w osobnej linii nie zatrzyma wywołania rekurencyjnego**, bo linia z wywołaniem wykona się i tak. Ten program nigdy nie kończy się poprawnie (biegnie do `ResourceLimitError`):
+That has a non-obvious consequence for recursion: **a base case on its own line will not stop a recursive call**, because the line holding the call runs anyway. This program never terminates correctly; it runs until `ResourceLimitError`:
 
 ```text
 f0 (n:I) -> I !p
 00: < n 2 : B !p
 01: - n 1 : I !p
-02: f0 01 : I !p          // wykona się ZAWSZE, zanim '?' cokolwiek wybierze
+02: f0 01 : I !p          // runs ALWAYS, before '?' chooses anything
 03: ? 00 n 02 : I !p
 r 03
 ```
 
-Rekurencja musi stać **wewnątrz leniwej gałęzi `?`**, jako podwyrażenie w nawiasach:
+Recursion must sit **inside a lazy `?` branch**, as a parenthesised subexpression:
 
 ```text
 f0 (n:I) -> I !p
@@ -363,15 +372,15 @@ f0 (n:I) -> I !p
 r 02
 ```
 
-### 8.2. Budżety wykonania
+### 8.2. Execution budgets
 
-`VeriTokVM` (i `VeriTokInterpreter`, który je przekazuje) przyjmuje cztery limity:
+`VeriTokVM` — and `VeriTokInterpreter`, which passes them through — takes four limits:
 
-| Parametr | Domyślnie | Znaczenie |
+| Parameter | Default | Meaning |
 | --- | --- | --- |
-| `max_steps` | `5_000_000` | Liczba wyliczonych węzłów wyrażeń. `None` wyłącza limit. Przekroczenie → `ResourceLimitError`. |
-| `max_seconds` | `None` | Budżet czasu (sprawdzany co 1024 kroki). |
-| `max_call_depth` | `64` | Głębokość stosu wywołań funkcji VeriTok. |
-| `check_types` | `True` | Weryfikacja deklarowanych typów w runtime (§3.2). |
+| `max_steps` | `5_000_000` | Evaluated expression nodes. `None` disables it. Exceeding it raises `ResourceLimitError`. |
+| `max_seconds` | `None` | Wall-clock budget, checked every 1024 steps. |
+| `max_call_depth` | `64` | Depth of the VeriTok call stack. |
+| `check_types` | `True` | Runtime verification of declared types (§3.2). |
 
-Limit głębokości sam nie wystarcza: funkcja wywołująca się dwa razy w jednej gałęzi `?` rozgałęzia się wykładniczo, nie schodząc głębiej niż 64 ramki (`fib(24)` ≈ 2,1 mln kroków, `fib(32)` to już minuty). Dopiero budżet kroków czyni wykonanie wygenerowanego kodu **skończonym**, a nie tylko płytkim.
+The depth limit alone is not enough: a function that calls itself twice inside one `?` branch fans out exponentially without ever going deeper than 64 frames (`fib(24)` is about 2.1 million steps; `fib(32)` takes minutes). The step budget is what makes executing generated code **finite** rather than merely shallow.

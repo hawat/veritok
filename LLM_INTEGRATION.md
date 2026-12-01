@@ -1,23 +1,23 @@
-# Integracja VeriTok (v0.3) z dowolnym modelem LLM
+# Using VeriTok with an LLM
 
-Ten przewodnik zawiera gotowe prompty, wzorzec wstrzykiwania manifestu API oraz pętlę samonaprawy (*Generate → Validate → Self-Repair*), dzięki którym można szybko dodać obsługę języka **VeriTok** w dowolnym modelu LLM (lokalnym lub chmurowym: OpenAI, Anthropic, Gemini, Llama, Qwen, DeepSeek itp.).
-
----
-
-## 1. Dlaczego VeriTok dobrze działa z LLM?
-
-1. **Jednoznaczna forma SSA bez wcięć:** Każda linia jest samodzielna i zaczyna się od sekwencyjnego numeru (`00:`, `01:`, ...), co eliminuje błędy parowania nawiasów klamrowych i wcięć.
-2. **Wbudowana ochrona przed halucynacjami API:** Model **musi** przepisać dokładny token `@namespace.func#xxxx` z dostarczonego manifestu. Każda zmyślona funkcja lub przekręcony hash zostaje natychmiast zatrzymana przez `StaticValidator` (`SignatureHashError` / `ManifestError`) zanim wykona się jakikolwiek kod.
-3. **Kontrakt efektów i typów jako deterministyczny feedback:** Jeśli model pomyli typ lub wywoła `!io` w funkcji `!p`, walidator zwraca dokładny numer linii i przyczynę (`VeriTokValidationError`), co pozwala LLM naprawić kod w 1 iteracji bez uruchamiania niebezpiecznego kodu.
-4. **Wszystkie błędy w jednym przebiegu:** `interp.diagnose(code)` zwraca całą listę problemów (`render()` z daszkiem i podpowiedzią, `to_dict()` dla kodu), więc jedna iteracja naprawia wszystko zamiast odkrywać błędy po jednym.
+Ready-made system prompts, the manifest-injection pattern and the *generate → validate → self-repair* loop, so you can add **VeriTok** support to any model — local or hosted.
 
 ---
 
-## 2. Gotowy System Prompt dla LLM
+## 1. Why VeriTok suits an LLM
 
-### Wariant A: Kompaktowy (niski koszt tokenów)
+1. **Unambiguous SSA with no indentation.** Every line stands on its own and starts with a sequential label (`00:`, `01:`, ...), which removes brace matching and indentation from the set of things a model can get wrong.
+2. **Hallucination protection is built into the call syntax.** The model **must** copy the exact `@namespace.func#xxxx` token from the manifest it was given. An invented function or a mangled hash is stopped by `StaticValidator` (`SignatureHashError` / `ManifestError`) before any code runs.
+3. **Types and effects as deterministic feedback.** If the model gets a type wrong or performs `!io` inside a `!p` function, the validator answers with the exact line and the reason, so the model can fix it without anything being executed.
+4. **Every error in one pass.** `interp.diagnose(code)` returns the whole list of problems — `render()` for the model (source line, caret, hint), `to_dict()` for your code — so one repair round trip fixes all of them instead of discovering them one at a time.
 
-Do wklejenia w `system` prompt wraz z wyjściem z `bridge.manifest.describe()`:
+---
+
+## 2. System prompts
+
+### Variant A: compact (low token cost)
+
+Paste into the `system` prompt together with the output of `bridge.manifest.describe()`:
 
 ```text
 You write programs exclusively in VeriTok v0.3 (flat SSA IR, no indentation, no braces).
@@ -49,9 +49,9 @@ MANIFEST:
 {{MANIFEST}}
 ```
 
-### Wariant B: Rozszerzony z przykładami (Few-Shot — zalecany dla mniejszych modeli)
+### Variant B: with examples (few-shot — recommended for smaller models)
 
-Dodaj poniższą sekcję bezpośrednio pod `MANIFEST:` w wariancie A, jeśli korzystasz z mniejszych modeli (np. 7B–14B):
+Append this section directly under `MANIFEST:` in variant A when you are driving a smaller model (7B–14B):
 
 ```text
 EXAMPLES:
@@ -98,31 +98,31 @@ r 04
 ```
 ```
 
-> **Uwaga dotycząca przykładu 2:** Zastąp `#422a` aktualnym identyfikatorem zwróconym przez `bridge.manifest.describe()`. Hash obejmuje zbiór efektów, więc `py.sqrt(F)->Res!e` daje `422a`, ale ta sama funkcja zarejestrowana z innymi efektami ma inny token — nigdy nie przepisuj hasha z innego promptu.
+> **About example 2:** replace `#422a` with whatever `bridge.manifest.describe()` returns. The hash covers the effect set, so `py.sqrt(F)->Res!e` gives `422a`, but the same function registered with different effects has a different token — never copy a hash from another prompt.
 
 ---
 
-## 3. Najczęstsze błędy LLM i jak je eliminować
+## 3. What LLMs get wrong, and how to stop it
 
-| Błąd popełniany przez LLM | Jak wykrywa go `veritok.py` | Wskazówka do promptu / naprawy |
+| Mistake the model makes | How `veritok.py` catches it | Prompt or repair hint |
 | --- | --- | --- |
-| Brak `: <Typ> <Efekty>` na końcu linii | `VeriTokSyntaxError` | Przypomnij: każda instrukcja musi kończyć się `: Type !eff`. |
-| Wymyślony hash lub nazwa API (halucynacja) | `SignatureHashError` / `ManifestError` | Wstrzyknij `bridge.manifest.describe()` i wskaż dokładny string `@py.foo#xxxx`. |
-| Pomylenie rejestru `01` z literałem `1` | `RegisterError` | Zawsze pisz rejestry z wiodącym zerem (`00`, `01`, `010`), a stałe bez niego (`1`, `2`, `10`). |
-| Etykieta linii bez wiodącego zera (`10:` zamiast `010:`) | `LineNumberError` | Po `09` następuje `010`, nie `10` — inaczej token `10` byłby jednocześnie etykietą i literałem. |
-| Brak `* val 1.0` przy przejściu z `I` na `F` | `TypeValidationError` | `I` nie konwertuje się automatycznie na `F`; użyj `* reg 1.0 : F !p` lub `/ a b : F !p`. |
-| Użycie `?ok` w funkcji zwracającej `F` zamiast `Res` | `TypeValidationError` | `?ok` może zwrócić `Err`, więc nagłówek funkcji musi mieć `-> Res !e`. |
-| Wywołanie `@py.*` (`!e` / `!io`) wewnątrz funkcji `!p` | `EffectViolationError` | Zaktualizuj efekty funkcji (np. na `!e` lub `!io!e`) albo usuń instrukcję z efektem. |
-| Przeskok numeru linii po edycji kodu | `LineNumberError` | Przenumeruj instrukcje od `00` bez przerw. |
-| Zadeklarowanie `: I` na wyniku `?ok` z bare `Res`, który w runtime jest czymś innym | `TypeContractError` (faza 2) | Zaadnotuj funkcję Pythona (`-> int` → `Res[I]`), żeby błąd wyszedł już w fazie 1. |
-| Rekurencja z warunkiem bazowym w osobnej linii | `ResourceLimitError` | Wstaw wywołanie do gałęzi `?`: `? 00 0 (+ n (f0 01))`. |
-| Przepisanie hasha z innego promptu / starszego manifestu | `SignatureHashError` | Hash zależy też od efektów — używaj tylko tokenów z aktualnego `describe()`. |
+| Missing `: <Type> <Effects>` at the end of a line | `VeriTokSyntaxError` | Remind it: every instruction ends with `: Type !eff`. |
+| Invented hash or API name (hallucination) | `SignatureHashError` / `ManifestError` | Inject `bridge.manifest.describe()` and point at the exact `@py.foo#xxxx` string. |
+| Confusing register `01` with the literal `1` | `RegisterError` | Registers always carry a leading zero (`00`, `01`, `010`); constants never do (`1`, `2`, `10`). |
+| A line label without a leading zero (`10:` instead of `010:`) | `LineNumberError` | After `09` comes `010`, not `10` — otherwise the token `10` would be both a label and a literal. |
+| Forgetting the `I` → `F` conversion | `TypeValidationError` | `I` does not become `F` implicitly; use `tf <reg>` (or `/ a b : F !p`). |
+| Using `?ok` in a function that returns `F` instead of `Res` | `TypeValidationError` | `?ok` may return `Err`, so the header must be `-> Res !e`. |
+| Calling an `@py.*` (`!e` / `!io`) function inside a `!p` function | `EffectViolationError` | Widen the function's effects, or drop the effectful instruction. |
+| A gap in the line numbering after an edit | `LineNumberError` | Renumber from `00` with no gaps. |
+| Declaring `: I` on the result of `?ok` of a bare `Res` that is something else at runtime | `TypeContractError` (phase 2) | Annotate the Python function (`-> int` gives `Res[I]`) so the error moves to phase 1. |
+| Recursion with the base case on its own line | `ResourceLimitError` | Put the call inside a `?` branch: `? 00 0 (+ n (f0 01))`. |
+| Copying a hash from another prompt or an older manifest | `SignatureHashError` | The hash depends on the effects too — only use tokens from the current `describe()`. |
 
 ---
 
-## 4. Pętla *Generate → Validate → Self-Repair* (kod referencyjny)
+## 4. The *generate → validate → self-repair* loop
 
-Poniższy szablon Pythona jest całkowicie niezależny od dostawcy LLM — wystarczy podstawić własną funkcję `call_llm(messages) -> str`:
+The template below is independent of any provider — supply your own `call_llm(messages) -> str`:
 
 ```python
 import json
@@ -141,14 +141,14 @@ from veritok import (
 
 
 def extract_veritok_code(text: str) -> str:
-    """Wyciąga kod VeriTok z bloku markdown ```veritok ... ``` lub zwraca surowy tekst."""
+    """Pull the VeriTok code out of a ```veritok ... ``` block, or return it raw."""
     m = re.search(r"```(?:veritok)?\s*\n(.*?)```", text, flags=re.DOTALL)
     return m.group(1).strip() if m else text.strip()
 
 
 def build_system_prompt(bridge: PyBridge) -> str:
-    # digest=True dokleja '# manifest-digest: ...'; każ modelowi odesłać go w
-    # komentarzu, żeby wyłapać program napisany pod inny zestaw narzędzi.
+    # digest=True appends '# manifest-digest: ...'; have the model echo it back in
+    # a comment to catch a program written against a different toolset.
     manifest_text = bridge.manifest.describe(digest=True) or "(empty manifest)"
     return f"""You write programs exclusively in VeriTok v0.3 (flat SSA IR, no indentation, no braces).
 FORMAT:
@@ -160,7 +160,7 @@ RULES:
 - Sequential line numbers starting at 00 (00, 01, 02... 09, 010, 011 — always a leading zero). Zero-padded tokens (00, 01, 010) are ALWAYS registers; unpadded numbers (0, 1, 10) are ALWAYS int literals.
 - Instructions run eagerly, top to bottom. Only `?` branches and the `?df` default are lazy, so a recursive call MUST sit inside a `?` branch: `02: ? 00 0 (+ n (f0 01)) : I !p`.
 - Every instruction ends with `: <Type> <Effects>`. Effects: !p, !e, !io, !st (combinable e.g. !io!e).
-- Types: I, F, S, B (T/F), V (_), [T], {{K:V}}, Obj, T? (~=None), Res (Ok/Err).
+- Types: I, F, S, B (T/F), V (_), [T], {{K:V}}, Obj, T? (~=None), Res (Ok/Err), Res[T].
 - Opcodes: + - * / % = != < > <= >= & | ! / mp / fl / gt / ? / ?ok / ?df / Ok / Err / @ns.func#hash[ name=value]
 - Library: ln sm mn mx srt rv rd rng has kz vz sp jn up lo tr sub ts tf ti (all pure, no hash needed)
 - Use ONLY exact @ns.func#hash signatures from MANIFEST. Output ONLY a ```veritok code block.
@@ -179,8 +179,9 @@ def run_with_llm_repair(
     args: list | None = None,
     max_retries: int = 3,
 ):
-    # Budżety domykają sandbox: bez nich rekurencja rozgałęziona w '?' potrafi
-    # palić CPU bez końca, nie przekraczając limitu głębokości wywołań.
+    # The budgets are what close the sandbox: without them, recursion fanning out
+    # inside a '?' branch can burn CPU indefinitely without exceeding the call
+    # depth limit.
     interp = VeriTokInterpreter(bridge.manifest, max_steps=2_000_000, max_seconds=5.0)
     messages = [
         {"role": "system", "content": build_system_prompt(bridge)},
@@ -193,9 +194,9 @@ def run_with_llm_repair(
         code = extract_veritok_code(raw_reply)
         messages.append({"role": "assistant", "content": raw_reply})
 
-        # Faza 1: zbierz WSZYSTKIE błędy naraz, żeby model naprawił je w jednej
-        # iteracji zamiast w jednej na błąd. render() dokłada linię źródłową,
-        # daszek i podpowiedź; to_dict() jest do rozgałęziania w kodzie.
+        # Phase 1: collect ALL problems, so the model fixes them in one iteration
+        # instead of one per error. render() adds the source line, a caret and a
+        # hint; to_dict() is there for branching in your own code.
         problems = interp.diagnose(code)
         if problems:
             last_error = problems[0]
@@ -213,7 +214,7 @@ def run_with_llm_repair(
             continue
 
         try:
-            # Faza 2: bezpieczne uruchomienie w VM
+            # Phase 2: safe execution in the VM
             program = interp.compile_and_validate(code)
             return {
                 "status": "ok",
@@ -222,8 +223,8 @@ def run_with_llm_repair(
                 "result": interp.vm.execute_program(program, entry=entry, args=args or []),
             }
         except VeriTokError as exc:
-            # Faza 1 i faza 2 zgłaszają wyłącznie VeriTokError, więc jedna gałąź
-            # obsługuje oba rodzaje feedbacku; awaria hosta przeleci wyżej.
+            # Both phases raise only VeriTokError, so one branch handles both kinds
+            # of feedback; a host failure propagates instead.
             last_error = exc
             messages.append(
                 {
@@ -244,12 +245,12 @@ def run_with_llm_repair(
 
 ---
 
-## 5. Integracja z Tool Calling / Function Calling (np. agenci AI)
+## 5. As a tool for an agent
 
-Jeśli chcesz użyć VeriTok jako **bezpiecznego sandboxa obliczeniowego** dla agenta LLM (zamiast dawać agentowi `exec()` w Pythonie):
+To use VeriTok as a **computational sandbox** for an LLM agent, instead of handing the agent `exec()`:
 
-1. Zarejestruj w `PyBridge` wyłącznie dozwolone narzędzia biznesowe / standardowe (np. `math.sqrt`, `json.loads`, zapytania read-only) i **każdemu podaj jawnie `effects`** — to jedyne miejsce, w którym deklarujesz poziom zaufania; pominięcie `effects` zakłada najszerszy zbiór `!io!st!e`.
-2. Wystaw agentowi jedno narzędzie `run_veritok(code: str, entry: str, args_json: str)` z opisem zawierającym `bridge.manifest.describe()`.
-3. Wewnątrz handlera narzędzia wywołuj `VeriTokInterpreter(bridge.manifest).run(code, entry=entry, args=json.loads(args_json))`.
-4. Zwracaj agentowi wynik `Ok(...)` / `Err(...)` albo komunikat `VeriTokError` — agent automatycznie poprawi kod w kolejnym kroku tool-calla, a żadna nieautoryzowana funkcja Pythona ani zmyślony hash API nie zostaną nigdy wykonane.
-5. Ustaw budżety (`max_steps`, `max_seconds`) i zostaw `check_types=True`. Model zagrożeń to **pomyłki i halucynacje modelu**, nie kod adwersarialny: granicą bezpieczeństwa jest zbiór zarejestrowanych funkcji, a nie sam język.
+1. Register only the tools you mean to grant (`math.sqrt`, `json.loads`, read-only queries) and **pass `effects` explicitly for each one** — that is the only place where you state a trust level, and omitting it assumes the widest set, `!io!st!e`.
+2. Expose a single tool `run_veritok(code: str, entry: str, args_json: str)` whose description contains `bridge.manifest.describe(digest=True)`.
+3. In the tool handler, call `VeriTokInterpreter(bridge.manifest).run(code, entry=entry, args=json.loads(args_json))`.
+4. Return `Ok(...)` / `Err(...)` or the `VeriTokError` to the agent — it will correct the program on the next tool call, and no unauthorised Python function and no invented API hash will ever be executed.
+5. Set the budgets (`max_steps`, `max_seconds`) and leave `check_types=True`. The threat model is **model mistakes and hallucinations, not adversarial code**: the security boundary is the set of registered functions, not the language itself.

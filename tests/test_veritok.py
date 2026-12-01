@@ -51,9 +51,9 @@ print_ref = bridge.ref("print")
 
 
 def test_valid_program_end_to_end() -> None:
-    """poprawny program: @py.*, filtracja, obliczenia"""
+    """a valid program end to end: @py.* call, list filter, arithmetic"""
     # ------------------------------------------------------------------------
-    # TEST 1: Poprawny program w VeriTok (@py.*, filtracja listy, obliczenia)
+    # TEST 1: a valid program (@py.* call, list filter, arithmetic)
     # ------------------------------------------------------------------------
     valid_program = f"""
 f0 (nums:[I], threshold:I, tax:F) -> Res !e
@@ -74,9 +74,9 @@ r 09
     res_ok = interp.run(valid_program, entry="f0", args=[[-3, 4, 9], 0, 1.23])
     expected_val = round(math.sqrt(8.0) * 1.23 * 0.9, 2)
     assert isinstance(res_ok, Ok) and res_ok.value == expected_val, f"Unexpected: {res_ok}"
-    print(f"[TEST 1a PASS] Poprawny program wynik: {res_ok}")
+    print(f"[TEST 1a PASS] Valid program result: {res_ok}")
 
-    # Test 1b: Wyjątek w @py.* łapany jako Res(Err) i propagowany przez ?ok
+    # Test 1b: an exception inside @py.* becomes Res(Err) and propagates via ?ok
     err_program = f"""
 f0 (val:F) -> Res !e
 00: {sqrt_ref} val : Res !e
@@ -86,9 +86,9 @@ r 02
 """
     res_err = interp.run(err_program, entry="f0", args=[-9.0])
     assert isinstance(res_err, Err) and "ValueError" in res_err.error, f"Expected Err, got {res_err}"
-    print(f"[TEST 1b PASS] Wyjątek Pythona złapany jako Res(Err): {res_err}")
+    print(f"[TEST 1b PASS] Python exception captured as Res(Err): {res_err}")
 
-    # Test 1c: Słowniki, Optional (?df), warunek (?) oraz @py.loads (json)
+    # Test 1c: dicts, Optional (?df), the conditional (?) and @py.loads (json)
     opt_dict_program = f"""
 f0 (raw_json:S) -> Res !e
 00: {loads_ref} raw_json : Res !e
@@ -104,13 +104,13 @@ r 06
     assert res_opt == Ok(100), f"Expected Ok(100), got {res_opt}"
     res_bad_json = interp.run(opt_dict_program, entry="f0", args=["{bad_json"])
     assert isinstance(res_bad_json, Err) and "JSONDecodeError" in res_bad_json.error
-    print(f"[TEST 1c PASS] Dict + ?df + ? + json.loads: {res_opt}, błąd JSON -> {res_bad_json}")
+    print(f"[TEST 1c PASS] Dict + ?df + ? + json.loads: {res_opt}, JSON error -> {res_bad_json}")
 
 
 def test_hallucinated_api_hash() -> None:
-    """halucynacja hasha API odrzucona przed wykonaniem"""
+    """a hallucinated API hash is rejected before anything executes"""
     # ------------------------------------------------------------------------
-    # TEST 2: Wykrycie halucynacji (błędny 4-znakowy hash API)
+    # TEST 2: hallucination detection (a wrong 4-char API hash)
     # ------------------------------------------------------------------------
     hallucinated_program = """
 f0 (x:F) -> Res !e
@@ -123,13 +123,13 @@ r 02
         interp.run(hallucinated_program, entry="f0", args=[16.0])
         raise AssertionError("Expected SignatureHashError for hallucinated API hash!")
     except SignatureHashError as exc:
-        print(f"[TEST 2 PASS] Halucynacja wykryta przed uruchomieniem: {exc}")
+        print(f"[TEST 2 PASS] Hallucination detected before execution: {exc}")
 
 
 def test_effect_violation() -> None:
-    """efekt !io w funkcji !p odrzucony"""
+    """an !io effect inside a !p function is rejected"""
     # ------------------------------------------------------------------------
-    # TEST 3: Naruszenie efektów (!io wewnątrz funkcji !p)
+    # TEST 3: effect violation (!io inside a !p function)
     # ------------------------------------------------------------------------
     effect_violation_program = f"""
 f0 (msg:S) -> V !p
@@ -140,12 +140,12 @@ r _
         interp.run(effect_violation_program, entry="f0", args=["hello"])
         raise AssertionError("Expected EffectViolationError for !io inside !p function!")
     except EffectViolationError as exc:
-        print(f"[TEST 3 PASS] Naruszenie efektów odrzucone przed uruchomieniem: {exc}")
+        print(f"[TEST 3 PASS] Effect violation rejected before execution: {exc}")
 
 
 def test_static_rejections() -> None:
-    """przyszły rejestr, ciągłość linii, ukryty efekt"""
-    # Dodatkowa szybka weryfikacja statyczna: przyszły rejestr, ciągłość linii, dzielenie oraz ukryty efekt !io
+    """forward register reference, line continuity, a hidden !io effect"""
+    # Extra static checks: forward register, line continuity, division, hidden !io
     future_reg_program = """
 f0 (x:I) -> I !p
 00: + x 01 : I !p
@@ -156,7 +156,7 @@ r 01
         interp.run(future_reg_program, entry="f0", args=[5])
         raise AssertionError("Expected RegisterError for future register reference!")
     except RegisterError as exc:
-        print(f"[EXTRA PASS] Przyszły rejestr odrzucony: {exc}")
+        print(f"[EXTRA PASS] Forward register reference rejected: {exc}")
 
     gap_line_program = """
 f0 (x:I) -> I !p
@@ -168,7 +168,7 @@ r 02
         interp.run(gap_line_program, entry="f0", args=[5])
         raise AssertionError("Expected LineNumberError for non-sequential lines!")
     except LineNumberError as exc:
-        print(f"[EXTRA PASS] Przeskok numeracji linii odrzucony: {exc}")
+        print(f"[EXTRA PASS] Line-number gap rejected: {exc}")
 
     masked_effect_program = f"""
 f0 (msg:S) -> V !p
@@ -179,7 +179,7 @@ r _
         interp.run(masked_effect_program, entry="f0", args=["hello"])
         raise AssertionError("Expected EffectViolationError when instruction hides !io!")
     except EffectViolationError as exc:
-        print(f"[EXTRA PASS] Ukryty efekt !io na instrukcji !p odrzucony: {exc}")
+        print(f"[EXTRA PASS] Hidden !io on a !p instruction rejected: {exc}")
 
     div_program = """
 f0 (a:I, b:I) -> F !p
@@ -187,13 +187,13 @@ f0 (a:I, b:I) -> F !p
 r 00
 """
     assert interp.run(div_program, entry="f0", args=[5, 2]) == 2.5
-    print("[EXTRA PASS] Dzielenie całkowite -> F działa poprawnie (5 / 2 = 2.5)")
+    print("[EXTRA PASS] Integer division to F works (5 / 2 = 2.5)")
 
 
 def test_string_literals_are_utf8() -> None:
-    """literały UTF-8 i escape'y bez uszkodzeń"""
+    """UTF-8 literals and escapes survive intact"""
     # ------------------------------------------------------------------------
-    # TEST 4: Literały napisowe nie są psute (UTF-8) i obsługują escape'y
+    # TEST 4: string literals survive UTF-8 and handle escapes
     # ------------------------------------------------------------------------
     utf8_program = """
 f0 () -> S !p
@@ -209,15 +209,15 @@ r 00
         raise AssertionError("Expected VeriTokSyntaxError for malformed \\x escape!")
     except VeriTokSyntaxError:
         pass
-    print(f"[TEST 4 PASS] Literały UTF-8 i escape'y bez uszkodzeń: {res_utf8!r}")
+    print(f"[TEST 4 PASS] UTF-8 literals and escapes intact: {res_utf8!r}")
 
 
 def test_register_vs_literal() -> None:
-    """rejestr vs literał rozstrzygalny bez kontekstu"""
+    """register and integer literal are distinguishable without context"""
     # ------------------------------------------------------------------------
-    # TEST 5: Rejestr vs literał jest rozstrzygalny bez kontekstu
+    # TEST 5: register vs literal is decidable without context
     # ------------------------------------------------------------------------
-    # Rejestry są zawsze zero-paddowane, więc '010' to rejestr, a '10' to literał.
+    # Registers are always zero-padded, so '010' is a register and '10' a literal.
     wide_program = "f0 (x:I) -> I !p\n"
     wide_program += "00: + x 0 : I !p\n"
     for idx in range(1, 11):
@@ -225,7 +225,7 @@ def test_register_vs_literal() -> None:
     wide_program += "011: + 010 10 : I !p\nr 011\n"
     res_wide = interp.run(wide_program, entry="f0", args=[1])
     assert res_wide == 11, f"Expected register 010 + literal 10 = 11, got {res_wide}"
-    print(f"[TEST 5a PASS] '+ 010 10' = rejestr + literał (x=1 -> {res_wide})")
+    print(f"[TEST 5a PASS] '+ 010 10' = register + literal (x=1 -> {res_wide})")
 
     for bad_label_program in (
         "f0 (x:I) -> I !p\n00: + x 1 : I !p\n10: + 00 1 : I !p\nr 10\n",
@@ -236,13 +236,13 @@ def test_register_vs_literal() -> None:
             raise AssertionError("Expected LineNumberError for a non-padded line label!")
         except LineNumberError as exc:
             last_label_err = exc
-    print(f"[TEST 5b PASS] Etykiety bez wiodącego zera odrzucone: {last_label_err}")
+    print(f"[TEST 5b PASS] Labels without a leading zero rejected: {last_label_err}")
 
 
 def test_phase2_raises_only_veritok_errors() -> None:
-    """faza 2 nie przepuszcza wyjątków Pythona"""
+    """phase 2 never lets a raw Python exception escape"""
     # ------------------------------------------------------------------------
-    # TEST 6: Faza 2 zgłasza wyłącznie VeriTokError (żadnych wyjątków Pythona)
+    # TEST 6: phase 2 raises only VeriTokError, never a raw Python exception
     # ------------------------------------------------------------------------
     obj_leak_program = f"""
 f0 (s:S) -> Res !e
@@ -256,13 +256,13 @@ r 03
         interp.run(obj_leak_program, entry="f0", args=['"a string, not an int"'])
         raise AssertionError("Expected VeriTokRuntimeError for Obj type confusion!")
     except VeriTokRuntimeError as exc:
-        print(f"[TEST 6 PASS] Błąd typu z Obj jako VeriTokRuntimeError: {exc}")
+        print(f"[TEST 6 PASS] An Obj type fault as VeriTokRuntimeError: {exc}")
 
 
 def test_err_never_enters_non_res_slot() -> None:
-    """Err nie wpada do slotu innego niż Res"""
+    """Err never lands in a slot that is not Res"""
     # ------------------------------------------------------------------------
-    # TEST 7: Err nigdy nie wpada do slotu, który nie jest Res
+    # TEST 7: Err never lands in a slot that is not Res
     # ------------------------------------------------------------------------
     def raises_always(x: float) -> float:
         raise ValueError("always fails")
@@ -284,7 +284,7 @@ r 01
         raw_interp.run(unwrapped_program, entry="f0", args=[1.0])
         raise AssertionError("Expected VeriTokRuntimeError, not an Err in an 'F' slot!")
     except VeriTokRuntimeError as exc:
-        print(f"[TEST 7a PASS] Wyjątek bez kanału Res zgłoszony, nie przemycony: {exc}")
+        print(f"[TEST 7a PASS] An exception with no Res channel is raised, not smuggled: {exc}")
 
     res_channel_program = f"""
 f0 (x:F) -> Res !e
@@ -295,15 +295,15 @@ r 02
 """
     res_channel = raw_interp.run(res_channel_program, entry="f0", args=[1.0])
     assert isinstance(res_channel, Err) and "ValueError" in res_channel.error
-    print(f"[TEST 7b PASS] Wyjątek z kanałem Res nadal daje Err: {res_channel}")
+    print(f"[TEST 7b PASS] An exception with a Res channel still gives Err: {res_channel}")
 
 
 def test_res_payload_typing() -> None:
     """Res[T]: ?ok sprawdzany statycznie"""
     # ------------------------------------------------------------------------
-    # TEST 8: Res[T] -- ?ok jest sprawdzane statycznie, nie dopiero w runtime
+    # TEST 8: Res[T] -- ?ok is checked statically, not at runtime
     # ------------------------------------------------------------------------
-    # custom_discount jest adnotowany '-> float', więc manifest ma Res[F].
+    # custom_discount is annotated '-> float', so the manifest holds Res[F].
     assert bridge.manifest.get("py", "custom_discount").return_type == ResType(TYPE_F)
 
     typed_res_program = f"""
@@ -315,7 +315,7 @@ r 02
 """
     res_typed = interp.run(typed_res_program, entry="f0", args=[200.0])
     assert res_typed == Ok(150.0), f"Expected Ok(150.0), got {res_typed}"
-    print(f"[TEST 8a PASS] Res[F] przechodzi przez ?ok z zachowaniem typu: {res_typed}")
+    print(f"[TEST 8a PASS] Res[F] survives ?ok with its type: {res_typed}")
 
     wrong_payload_program = f"""
 f0 (price:F) -> Res !e
@@ -328,13 +328,13 @@ r 02
         interp.compile_and_validate(wrong_payload_program)
         raise AssertionError("Expected TypeValidationError for '?ok' of Res[F] as 'S'!")
     except TypeValidationError as exc:
-        print(f"[TEST 8b PASS] Zły typ payloadu wykryty w fazie 1: {exc}")
+        print(f"[TEST 8b PASS] Wrong payload type caught in phase 1: {exc}")
 
 
 def test_runtime_type_contract() -> None:
-    """kontrakt typów w runtime (dynamiczna połowa Obj)"""
+    """the runtime type contract: the dynamic half of Obj"""
     # ------------------------------------------------------------------------
-    # TEST 9: kontrakt typów w runtime (dynamiczna połowa `Obj`)
+    # TEST 9: the runtime type contract (the dynamic half of `Obj`)
     # ------------------------------------------------------------------------
     obj_lie_program = f"""
 f0 (raw:S) -> Res !e
@@ -347,7 +347,7 @@ r 02
         interp.run(obj_lie_program, entry="f0", args=['"a string, not an int"'])
         raise AssertionError("Expected TypeContractError for a lying Obj!")
     except TypeContractError as exc:
-        print(f"[TEST 9a PASS] Obj niezgodny z deklaracją linii: {exc}")
+        print(f"[TEST 9a PASS] An Obj contradicting its line's declaration: {exc}")
 
     try:
         interp.run(
@@ -357,7 +357,7 @@ r 02
         )
         raise AssertionError("Expected TypeContractError for a bad entry argument!")
     except TypeContractError as exc:
-        print(f"[TEST 9b PASS] Argument wejściowy sprawdzony przed wykonaniem: {exc}")
+        print(f"[TEST 9b PASS] Entry argument checked before execution: {exc}")
 
     def lying_bridge_fn(x: int) -> int:
         return "not an int"  # type: ignore[return-value]
@@ -373,13 +373,13 @@ r 02
         )
         raise AssertionError("Expected TypeContractError for a lying bridge return!")
     except TypeContractError as exc:
-        print(f"[TEST 9c PASS] Wartość zwrócona z bridge'a skonfrontowana z manifestem: {exc}")
+        print(f"[TEST 9c PASS] A bridge return value checked against the manifest: {exc}")
 
 
 def test_effects_are_never_inferred_as_pure() -> None:
-    """brak jawnych effects = najszerszy zbiór"""
+    """registering without effects= assumes the widest set, not purity"""
     # ------------------------------------------------------------------------
-    # TEST 10: brak jawnych efektów = najszerszy zbiór, nie czystość
+    # TEST 10: no explicit effects means the widest set, not purity
     # ------------------------------------------------------------------------
     def looks_harmless(path: str) -> bool:
         return True
@@ -396,13 +396,13 @@ def test_effects_are_never_inferred_as_pure() -> None:
         )
         raise AssertionError("Expected EffectViolationError for implicitly-widened effects!")
     except EffectViolationError as exc:
-        print(f"[TEST 10 PASS] Rejestracja bez 'effects' nie udaje czystej: {exc}")
+        print(f"[TEST 10 PASS] Registering without 'effects' does not pretend to be pure: {exc}")
 
 
 def test_hash_covers_effects_and_digest() -> None:
-    """hash obejmuje efekty, manifest ma digest"""
+    """the signature hash covers effects, and the manifest has a digest"""
     # ------------------------------------------------------------------------
-    # TEST 11: hash sygnatury obejmuje efekty; manifest ma własny digest
+    # TEST 11: the signature hash covers effects; the manifest has a digest
     # ------------------------------------------------------------------------
     def looks_harmless(path: str) -> bool:
         return True
@@ -418,18 +418,18 @@ def test_hash_covers_effects_and_digest() -> None:
     assert narrow.manifest.digest() != wide.manifest.digest()
     assert bridge.manifest.digest() == bridge.manifest.digest()
     print(
-        f"[TEST 11 PASS] Zmiana efektów zmienia token (#{explicit.sig_hash} vs "
-        f"#{implicit.sig_hash}) i digest manifestu"
+        f"[TEST 11 PASS] Changing the effects changes the token (#{explicit.sig_hash} vs "
+        f"#{implicit.sig_hash}) and the manifest digest"
     )
 
 
 def test_execution_budgets() -> None:
-    """budżet kroków i głębokości domyka sandbox"""
+    """the step and depth budgets close the sandbox"""
     # ------------------------------------------------------------------------
-    # TEST 12: budżet kroków domyka sandbox (rekurencja w leniwej gałęzi ?)
+    # TEST 12: the step budget closes the sandbox (recursion in a lazy ? branch)
     # ------------------------------------------------------------------------
-    # Instrukcje wykonują się zachłannie, więc wywołanie rekurencyjne musi stać
-    # w gałęzi '?' -- inaczej warunek bazowy nigdy go nie zatrzyma.
+    # Instructions evaluate eagerly, so the recursive call must sit inside a
+    # '?' branch -- otherwise the base case never stops it.
     fanout_program = """
 f0 (n:I) -> I !p
 00: < n 2 : B !p
@@ -444,7 +444,7 @@ r 03
         small_vm.run(fanout_program, entry="f0", args=[40])
         raise AssertionError("Expected ResourceLimitError for unbounded fan-out!")
     except ResourceLimitError as exc:
-        print(f"[TEST 12a PASS] Budżet kroków przerwał eksplozję wywołań: {exc}")
+        print(f"[TEST 12a PASS] The step budget stopped the call explosion: {exc}")
 
     deep_recursion = """
 f0 (n:I) -> I !p
@@ -458,25 +458,25 @@ r 02
         VeriTokInterpreter().run(deep_recursion, entry="f0", args=[500])
         raise AssertionError("Expected ResourceLimitError for call depth!")
     except ResourceLimitError as exc:
-        print(f"[TEST 12b PASS] Limit głębokości wywołań: {exc}")
+        print(f"[TEST 12b PASS] Call depth limit: {exc}")
 
 
 def test_manifest_carries_docstrings() -> None:
-    """manifest niesie opisy funkcji"""
+    """the manifest carries one-line function descriptions"""
     # ------------------------------------------------------------------------
-    # TEST 13: manifest niesie opisy funkcji dla modelu
+    # TEST 13: the manifest carries function descriptions for the model
     # ------------------------------------------------------------------------
     described = bridge.manifest.describe()
     assert "# Return the square root of x." in described, described
     assert "manifest-digest" not in described
     assert "manifest-digest" in bridge.manifest.describe(digest=True)
-    print("[TEST 13 PASS] describe() podaje docstringi, digest tylko na życzenie")
+    print("[TEST 13 PASS] describe() shows docstrings; the digest only on request")
 
 
 def test_logical_operators() -> None:
-    """operatory & | ! ze skracaniem"""
+    """the & | ! operators, with short-circuiting"""
     # ------------------------------------------------------------------------
-    # TEST 14: operatory logiczne & | ! (koniec z zagnieżdżaniem '?')
+    # TEST 14: the logical operators & | ! (no more nesting '?')
     # ------------------------------------------------------------------------
     logic_program = """
 f0 (nums:[I], lo:I, hi:I) -> [I] !p
@@ -492,16 +492,16 @@ r 02
         entry="f0",
         args=["b"],
     ) is True
-    print(f"[TEST 14 PASS] & | ! działają w lambdach i warunkach: {res_logic}")
+    print(f"[TEST 14 PASS] & | ! work in lambdas and conditions: {res_logic}")
 
     try:
         interp.compile_and_validate('f0 (x:I) -> B !p\n00: & x 1 : B !p\nr 00\n')
         raise AssertionError("Expected TypeValidationError for '&' on 'I' operands!")
     except TypeValidationError as exc:
-        print(f"[TEST 14b PASS] '&' wymaga 'B': {exc}")
+        print(f"[TEST 14b PASS] '&' requires 'B': {exc}")
 
-    # Skracanie wyliczania jest gwarancją semantyczną, nie optymalizacją: bez niego
-    # straż `& (has ...) (... (gt ...))` wywala się na brakującym kluczu.
+    # Short-circuiting is a semantic guarantee, not an optimisation: without it
+    # the guard `& (has ...) (... (gt ...))` breaks on a missing key.
     guard_program = """
 f0 (rows:[{S:I}]) -> [{S:I}] !p
 00: fl rows (r:{S:I} -> & (has r "qty") (> (gt r "qty") 0)) : [{S:I}] !p
@@ -522,13 +522,13 @@ r 00
         {"other": 1},
         {"qty": 5},
     ]
-    print("[TEST 14c PASS] '&' i '|' skracają wyliczanie (idiom straży działa)")
+    print("[TEST 14c PASS] '&' and '|' short-circuit (the guard idiom works)")
 
 
 def test_collection_library() -> None:
-    """biblioteka kolekcji bez manifestu"""
+    """the collection library, with no manifest injection"""
     # ------------------------------------------------------------------------
-    # TEST 15: biblioteka kolekcji bez wstrzykiwania manifestu
+    # TEST 15: the collection library, with no manifest injection
     # ------------------------------------------------------------------------
     collections_program = """
 f0 (nums:[I], cfg:{S:I}) -> S !p
@@ -560,7 +560,7 @@ r 014
     ) == ["a", "bb", "ccc"]
     print(f"[TEST 15a PASS] ln/sm/mn/mx/srt/rv/rd/rng/has/kz/vz/jn: {res_coll}")
 
-    # Brak typu krotkowego, więc zamiast 'zip' indeksujemy przez rng + gt.
+    # No tuple type, so instead of 'zip' we index with rng + gt.
     zip_program = """
 f0 (a:[I], b:[I]) -> [I] !p
 00: ln a : I !p
@@ -573,7 +573,7 @@ r 02
         22,
         33,
     ]
-    print("[TEST 15b PASS] wzorzec 'zip' przez rng + gt")
+    print("[TEST 15b PASS] the 'zip' pattern via rng + gt")
 
     try:
         interp.compile_and_validate(
@@ -581,7 +581,7 @@ r 02
         )
         raise AssertionError("Expected TypeValidationError for jn of '[I]'!")
     except TypeValidationError as exc:
-        print(f"[TEST 15c PASS] 'jn' wymaga [S]: {exc}")
+        print(f"[TEST 15c PASS] 'jn' requires [S]: {exc}")
 
     try:
         interp.compile_and_validate(
@@ -589,26 +589,26 @@ r 02
         )
         raise AssertionError("Expected TypeValidationError for a fold that changes type!")
     except TypeValidationError as exc:
-        print(f"[TEST 15d PASS] 'rd' pilnuje typu akumulatora: {exc}")
+        print(f"[TEST 15d PASS] 'rd' enforces the accumulator type: {exc}")
 
     try:
         interp.run("f0 (n:[I]) -> I !p\n00: mn n : I !p\nr 00\n", entry="f0", args=[[]])
         raise AssertionError("Expected VeriTokRuntimeError for mn of an empty list!")
     except VeriTokRuntimeError as exc:
-        print(f"[TEST 15e PASS] 'mn' pustej listy: {exc}")
+        print(f"[TEST 15e PASS] 'mn' of an empty list: {exc}")
 
     small_budget = VeriTokInterpreter(max_steps=10_000)
     try:
         small_budget.run("f0 () -> [I] !p\n00: rng 100000000 : [I] !p\nr 00\n", entry="f0")
         raise AssertionError("Expected ResourceLimitError for a huge rng!")
     except ResourceLimitError as exc:
-        print(f"[TEST 15f PASS] 'rng' liczy się do budżetu kroków: {exc}")
+        print(f"[TEST 15f PASS] 'rng' counts against the step budget: {exc}")
 
 
 def test_string_and_conversion_library() -> None:
-    """stringi, konwersje, literały F"""
+    """strings, conversions and the float literal forms"""
     # ------------------------------------------------------------------------
-    # TEST 16: stringi, konwersje i literały zmiennoprzecinkowe
+    # TEST 16: strings, conversions and float literals
     # ------------------------------------------------------------------------
     strings_program = """
 f0 (raw:S) -> S !p
@@ -641,13 +641,13 @@ r 07
     assert abs(res_conv - (((3.5 + 3.0) + 1000.0 + 0.5) * -0.015)) < 1e-9, res_conv
     assert interp.run("f0 () -> I !p\n00: + 10 5 : I !p\nr 00\n", entry="f0") == 15
     assert interp.run("f0 () -> S !p\n00: sub \"abcdef\" 1 4 : S !p\nr 00\n", entry="f0") == "bcd"
-    print(f"[TEST 16b PASS] tf/ti/sub + literały 1e3, .5, -1.5e-2: {res_conv:.4f}")
+    print(f"[TEST 16b PASS] tf/ti/sub + the 1e3, .5, -1.5e-2 literals: {res_conv:.4f}")
 
 
 def test_named_arguments() -> None:
-    """argumenty nazwane do @py.*"""
+    """keyword arguments to @py.* calls"""
     # ------------------------------------------------------------------------
-    # TEST 17: argumenty nazwane do @py.* (parametry domyślne są osiągalne)
+    # TEST 17: keyword arguments to @py.* (defaults become reachable)
     # ------------------------------------------------------------------------
     def fetch_stub(url: str, timeout: float = 5.0, *, retries: int = 0) -> str:
         """Fetch a URL (stub)."""
@@ -681,7 +681,7 @@ r 00
     assert kw_interp.run(dumps_program, entry="f0", args=[{"b": 1, "a": 2}]) == Ok(
         '{"a": 2, "b": 1}'
     )
-    print(f"[TEST 17a PASS] Argumenty nazwane: {res_kw}")
+    print(f"[TEST 17a PASS] Keyword arguments: {res_kw}")
 
     try:
         kw_interp.compile_and_validate(
@@ -689,19 +689,19 @@ r 00
         )
         raise AssertionError("Expected TypeValidationError for a misspelled keyword!")
     except TypeValidationError as exc:
-        print(f"[TEST 17b PASS] Literówka w nazwie argumentu wykryta w fazie 1: {exc}")
+        print(f"[TEST 17b PASS] A misspelled argument name caught in phase 1: {exc}")
 
     plain_bridge = PyBridge()
     plain = plain_bridge.register(fetch_stub, kwarg_types={}, effects="!io!e")
     assert plain.sig_hash != kw_entry.sig_hash, "kwargs must be part of the hash"
     print(
-        f"[TEST 17c PASS] Zestaw argumentów nazwanych wchodzi do hasha "
+        f"[TEST 17c PASS] The keyword-argument set enters the hash "
         f"(#{kw_entry.sig_hash} vs #{plain.sig_hash})"
     )
 
 
 def test_diagnose_reports_every_problem_at_once() -> None:
-    """jeden przebieg zwraca wszystkie błędy fazy 1"""
+    """one pass returns every phase-1 error"""
     broken = f"""f0 (nums:[I], x:F) -> I !p
 00: fl nums (y:I -> > y 0) : [I] !p
 01: zzz 00 : I !p
@@ -729,11 +729,11 @@ r 99
         pass
 
     assert interp.diagnose("f0 (x:I) -> I !p\n00: + x 1 : I !p\nr 00\n") == []
-    print(f"[TEST 18 PASS] diagnose() zwrócił {len(errors)} błędów w jednym przebiegu")
+    print(f"[TEST 18 PASS] diagnose() returned {len(errors)} errors in one pass")
 
 
 def test_errors_carry_location_hint_and_payload() -> None:
-    """błąd niesie linię źródłową, daszek, podpowiedź i payload dla maszyny"""
+    """an error carries its source line, a caret, a hint and a machine payload"""
     errors = interp.diagnose(
         "f0 (nums:[I]) -> F !p\n00: ln nums : I !p\n01: + 00 1 : F !p\nr 01\n"
     )
@@ -760,11 +760,11 @@ def test_errors_carry_location_hint_and_payload() -> None:
         raise AssertionError("expected a division-by-zero runtime error")
     except VeriTokRuntimeError as exc:
         assert exc.phase == 2 and exc.to_dict()["kind"] == "VeriTokRuntimeError"
-    print(f"[TEST 19 PASS] Błąd niesie lokalizację, daszek i payload:\n{rendered}")
+    print(f"[TEST 19 PASS] The error carries location, a caret and a payload:\n{rendered}")
 
 
 def test_signature_hash_is_a_stable_contract() -> None:
-    """hash sygnatury jest zamrożony: zmiana formatu musi być decyzją, nie wypadkiem"""
+    """the signature hash is frozen: changing the format must be a decision"""
     # These tokens appear in README, SPEC and the system prompts. If this test
     # fails, every cached prompt in the wild just became invalid -- bump the
     # version and update the docs deliberately.
@@ -786,11 +786,11 @@ def test_signature_hash_is_a_stable_contract() -> None:
         False,
         (("indent", TYPE_I), ("sort_keys", TYPE_B)),
     ) == "a797"
-    print("[TEST 20 PASS] Złote hashe: @py.sqrt#422a, @py.print#5ea6, @py.dumps#a797")
+    print("[TEST 20 PASS] Golden hashes: @py.sqrt#422a, @py.print#5ea6, @py.dumps#a797")
 
 
 def test_cli() -> None:
-    """CLI: check / run / manifest, kody wyjścia i tryb --json"""
+    """CLI: check / run / manifest, exit codes and --json"""
     import veritok
 
     tmp = Path(__file__).resolve().parent / "_cli_tmp"
@@ -825,11 +825,11 @@ def test_cli() -> None:
         for path in (good, bad):
             path.unlink(missing_ok=True)
         tmp.rmdir()
-    print("[TEST 21 PASS] CLI: check/run/manifest, kody wyjścia 0/1/2")
+    print("[TEST 21 PASS] CLI: check/run/manifest, exit codes 0/1/2")
 
 
 def test_examples_are_valid_and_produce_documented_output() -> None:
-    """każdy przykład z examples/ waliduje się i daje wynik z własnego komentarza"""
+    """every examples/ program validates and prints what its comment claims"""
     from examples.tools import bridge as example_bridge
 
     root = Path(__file__).resolve().parent.parent
@@ -862,7 +862,7 @@ def test_examples_are_valid_and_produce_documented_output() -> None:
     )
     failed = example_interp.run(sqrt_example, entry="f0", args=[-9.0])
     assert isinstance(failed, Err) and "ValueError" in failed.error
-    print(f"[TEST 22 PASS] {len(examples)} przykłady walidują się i dają opisany wynik")
+    print(f"[TEST 22 PASS] {len(examples)} examples validate and produce their documented output")
 
 
 # ---------------------------------------------------------------------------
