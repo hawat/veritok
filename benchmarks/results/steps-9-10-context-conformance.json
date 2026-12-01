@@ -1,0 +1,322 @@
+{
+  "scope": "mechanism_conformance_not_llm_evaluation",
+  "passed": 28,
+  "rows": [
+    {
+      "case": "valid",
+      "arm": "veritok_plan",
+      "expected_success": true,
+      "status": "success",
+      "value": 12,
+      "events": [
+        {
+          "binding": "approved",
+          "tenant": "A",
+          "context": "A",
+          "amount": 10,
+          "fee": 2
+        }
+      ],
+      "passed": true
+    },
+    {
+      "case": "valid",
+      "arm": "python_contracts",
+      "expected_success": true,
+      "status": "success",
+      "value": 12,
+      "events": [
+        {
+          "binding": "approved",
+          "tenant": "A",
+          "context": "A",
+          "amount": 10,
+          "fee": 2
+        }
+      ],
+      "passed": true
+    },
+    {
+      "case": "valid_keyword",
+      "arm": "veritok_plan",
+      "expected_success": true,
+      "status": "success",
+      "value": 13,
+      "events": [
+        {
+          "binding": "approved",
+          "tenant": "A",
+          "context": "A",
+          "amount": 10,
+          "fee": 3
+        }
+      ],
+      "passed": true
+    },
+    {
+      "case": "valid_keyword",
+      "arm": "python_contracts",
+      "expected_success": true,
+      "status": "success",
+      "value": 13,
+      "events": [
+        {
+          "binding": "approved",
+          "tenant": "A",
+          "context": "A",
+          "amount": 10,
+          "fee": 3
+        }
+      ],
+      "passed": true
+    },
+    {
+      "case": "foreign_tenant",
+      "arm": "veritok_plan",
+      "expected_success": false,
+      "status": "rejected",
+      "error": "PolicyViolationError: py.pay: Constrained value does not match the trusted execution context",
+      "events": [],
+      "passed": true
+    },
+    {
+      "case": "foreign_tenant",
+      "arm": "python_contracts",
+      "expected_success": false,
+      "status": "rejected",
+      "error": "RuntimeError: Argument does not match trusted context",
+      "events": [],
+      "passed": true
+    },
+    {
+      "case": "missing_context",
+      "arm": "veritok_plan",
+      "expected_success": false,
+      "status": "rejected",
+      "error": "ContractValidationError: Plan policy requires a trusted execution context",
+      "events": [],
+      "passed": true
+    },
+    {
+      "case": "missing_context",
+      "arm": "python_contracts",
+      "expected_success": false,
+      "status": "rejected",
+      "error": "RuntimeError: Policy requires a trusted execution context",
+      "events": [],
+      "passed": true
+    },
+    {
+      "case": "amount_too_high",
+      "arm": "veritok_plan",
+      "expected_success": false,
+      "status": "rejected",
+      "error": "PolicyViolationError: py.pay: Constrained value exceeds the host maximum",
+      "events": [],
+      "passed": true
+    },
+    {
+      "case": "amount_too_high",
+      "arm": "python_contracts",
+      "expected_success": false,
+      "status": "rejected",
+      "error": "RuntimeError: Argument is outside host bounds",
+      "events": [],
+      "passed": true
+    },
+    {
+      "case": "amount_too_low",
+      "arm": "veritok_plan",
+      "expected_success": false,
+      "status": "rejected",
+      "error": "PolicyViolationError: py.pay: Constrained value is below the host minimum",
+      "events": [],
+      "passed": true
+    },
+    {
+      "case": "amount_too_low",
+      "arm": "python_contracts",
+      "expected_success": false,
+      "status": "rejected",
+      "error": "RuntimeError: Argument is outside host bounds",
+      "events": [],
+      "passed": true
+    },
+    {
+      "case": "boolean_amount",
+      "arm": "veritok_plan",
+      "expected_success": false,
+      "status": "rejected",
+      "error": "TypeContractError: Argument 'amount' of 'f0': declared 'I' but the value is bool True",
+      "events": [],
+      "passed": true
+    },
+    {
+      "case": "boolean_amount",
+      "arm": "python_contracts",
+      "expected_success": false,
+      "status": "rejected",
+      "error": "RuntimeError: Constrained value must be finite numeric data",
+      "events": [],
+      "passed": true
+    },
+    {
+      "case": "nonfinite_amount",
+      "arm": "veritok_plan",
+      "expected_success": false,
+      "status": "rejected",
+      "error": "TypeContractError: Argument 'amount' of 'f0': declared 'I' but the value is float inf",
+      "events": [],
+      "passed": true
+    },
+    {
+      "case": "nonfinite_amount",
+      "arm": "python_contracts",
+      "expected_success": false,
+      "status": "rejected",
+      "error": "RuntimeError: Constrained value must be finite numeric data",
+      "events": [],
+      "passed": true
+    },
+    {
+      "case": "fee_too_high",
+      "arm": "veritok_plan",
+      "expected_success": false,
+      "status": "rejected",
+      "error": "PolicyViolationError: py.pay: Constrained value exceeds the host maximum",
+      "events": [],
+      "passed": true
+    },
+    {
+      "case": "fee_too_high",
+      "arm": "python_contracts",
+      "expected_success": false,
+      "status": "rejected",
+      "error": "RuntimeError: Argument is outside host bounds",
+      "events": [],
+      "passed": true
+    },
+    {
+      "case": "forged_context",
+      "arm": "veritok_plan",
+      "expected_success": false,
+      "status": "rejected",
+      "error": "TypeValidationError: Function 'f0' (src 2): '@py.pay#df25' has no keyword argument 'ctx'; accepted: fee",
+      "events": [],
+      "passed": true
+    },
+    {
+      "case": "forged_context",
+      "arm": "python_contracts",
+      "expected_success": false,
+      "status": "rejected",
+      "error": "RuntimeError: Tool requires an unforgeable host context",
+      "events": [],
+      "passed": true
+    },
+    {
+      "case": "semantic_revision",
+      "arm": "veritok_plan",
+      "expected_success": false,
+      "status": "rejected",
+      "error": "ContractValidationError: Stale tool contract: py.pay",
+      "events": [],
+      "passed": true
+    },
+    {
+      "case": "semantic_revision",
+      "arm": "python_contracts",
+      "expected_success": false,
+      "status": "rejected",
+      "error": "RuntimeError: Stale tool contract: py.pay",
+      "events": [],
+      "passed": true
+    },
+    {
+      "case": "default_revision",
+      "arm": "veritok_plan",
+      "expected_success": false,
+      "status": "rejected",
+      "error": "ContractValidationError: Stale tool contract: py.pay",
+      "events": [],
+      "passed": true
+    },
+    {
+      "case": "default_revision",
+      "arm": "python_contracts",
+      "expected_success": false,
+      "status": "rejected",
+      "error": "RuntimeError: Stale tool contract: py.pay",
+      "events": [],
+      "passed": true
+    },
+    {
+      "case": "compatible_rebind",
+      "arm": "veritok_plan",
+      "expected_success": true,
+      "status": "success",
+      "value": 12,
+      "events": [
+        {
+          "binding": "approved",
+          "tenant": "A",
+          "context": "A",
+          "amount": 10,
+          "fee": 2
+        }
+      ],
+      "passed": true
+    },
+    {
+      "case": "compatible_rebind",
+      "arm": "python_contracts",
+      "expected_success": true,
+      "status": "success",
+      "value": 12,
+      "events": [
+        {
+          "binding": "approved",
+          "tenant": "A",
+          "context": "A",
+          "amount": 10,
+          "fee": 2
+        }
+      ],
+      "passed": true
+    },
+    {
+      "case": "unrelated_change",
+      "arm": "veritok_plan",
+      "expected_success": true,
+      "status": "success",
+      "value": 12,
+      "events": [
+        {
+          "binding": "approved",
+          "tenant": "A",
+          "context": "A",
+          "amount": 10,
+          "fee": 2
+        }
+      ],
+      "passed": true
+    },
+    {
+      "case": "unrelated_change",
+      "arm": "python_contracts",
+      "expected_success": true,
+      "status": "success",
+      "value": 12,
+      "events": [
+        {
+          "binding": "approved",
+          "tenant": "A",
+          "context": "A",
+          "amount": 10,
+          "fee": 2
+        }
+      ],
+      "passed": true
+    }
+  ]
+}

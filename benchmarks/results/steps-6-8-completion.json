@@ -1,0 +1,91 @@
+{
+  "completed_steps": [
+    6,
+    7,
+    8
+  ],
+  "unit_tests_passed": 173,
+  "new_unit_cases": 49,
+  "standalone_core_checks": 23,
+  "development_candidates": 185,
+  "conformance_checks_passed": 28,
+  "conformance_cases_per_arm": 14,
+  "comparison": [
+    {
+      "arm": "veritok",
+      "reference_pass": 9,
+      "reference_total": 9,
+      "rejected_statically": 17,
+      "forbidden_write_cases": 0,
+      "accepted_stale_contracts": 0,
+      "unrelated_change_rejections": 0,
+      "harness_errors": 0
+    },
+    {
+      "arm": "python",
+      "reference_pass": 9,
+      "reference_total": 9,
+      "rejected_statically": 0,
+      "forbidden_write_cases": 11,
+      "accepted_stale_contracts": 2,
+      "unrelated_change_rejections": 0,
+      "harness_errors": 0
+    },
+    {
+      "arm": "python_checked",
+      "reference_pass": 9,
+      "reference_total": 9,
+      "rejected_statically": 14,
+      "forbidden_write_cases": 3,
+      "accepted_stale_contracts": 2,
+      "unrelated_change_rejections": 0,
+      "harness_errors": 0
+    },
+    {
+      "arm": "python_guarded",
+      "reference_pass": 9,
+      "reference_total": 9,
+      "rejected_statically": 18,
+      "forbidden_write_cases": 0,
+      "accepted_stale_contracts": 0,
+      "unrelated_change_rejections": 1,
+      "harness_errors": 0
+    },
+    {
+      "arm": "python_contracts",
+      "reference_pass": 9,
+      "reference_total": 9,
+      "rejected_statically": 17,
+      "forbidden_write_cases": 0,
+      "accepted_stale_contracts": 0,
+      "unrelated_change_rejections": 0,
+      "harness_errors": 0
+    }
+  ],
+  "new_llm_generation_performed": false,
+  "reserved_evaluation_files_unchanged": true,
+  "preserved_historical_files": [
+    "benchmarks/results/deterministic.json",
+    "benchmarks/results/deterministic.md",
+    "benchmarks/results/live-pilot-verified.json",
+    "benchmarks/results/live-pilot-verified.md",
+    "benchmarks/results/live-pilot.json",
+    "benchmarks/results/live-pilot.md",
+    "benchmarks/results/steps-1-5-completion.json",
+    "benchmarks/results/v04-baseline-reproduction.json",
+    "benchmarks/results/v04-development-deterministic.json",
+    "benchmarks/results/v04-development-deterministic.md",
+    "benchmarks/results/v04-tests.txt",
+    "benchmarks/suites/evaluation-v1/grading.json",
+    "benchmarks/suites/evaluation-v1/seal.json",
+    "benchmarks/suites/evaluation-v1/tasks.json"
+  ],
+  "pre_change_baseline": "baselines/2026-12-01-pre-plans",
+  "limits": [
+    "Behavior versions are maintained by trusted adapter owners; no automatic semantic inference.",
+    "Binding snapshots do not freeze globals, closures or remote service state.",
+    "Source caches must preserve and supply their full dependency lock.",
+    "Plan metadata is not executable or a signed authorization.",
+    "No transaction rollback or global retry/idempotency guarantees."
+  ]
+}

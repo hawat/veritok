@@ -1,0 +1,66 @@
+{
+  "completed_steps": [
+    9,
+    10
+  ],
+  "status": "complete",
+  "new_unit_cases": 39,
+  "development_candidates": 185,
+  "context_contract_conformance_passed": 28,
+  "standalone_core_checks": 23,
+  "wheel_build_and_isolated_imports": "passed",
+  "prompt_measurements": {
+    "veritok": {
+      "legacy_utf8_bytes": 26348,
+      "compact_utf8_bytes": 15236,
+      "reduction_fraction": 0.4217397904964324
+    },
+    "python_contracts": {
+      "legacy_utf8_bytes": 17408,
+      "compact_utf8_bytes": 7721,
+      "reduction_fraction": 0.5564682904411764
+    }
+  },
+  "live_development_repair": [
+    {
+      "variant": "historical_repair",
+      "verdict": "static_rejection",
+      "input_tokens": 1310,
+      "output_tokens": 116,
+      "seconds": 327.23017692400026
+    },
+    {
+      "variant": "compact_repair",
+      "verdict": "static_rejection",
+      "input_tokens": 869,
+      "output_tokens": 116,
+      "seconds": 186.00061334099155
+    }
+  ],
+  "sealed_evaluation_run": false,
+  "preserved_historical_files": [
+    "benchmarks/results/deterministic.json",
+    "benchmarks/results/deterministic.md",
+    "benchmarks/results/live-pilot-verified.json",
+    "benchmarks/results/live-pilot-verified.md",
+    "benchmarks/results/live-pilot.json",
+    "benchmarks/results/live-pilot.md",
+    "benchmarks/results/steps-1-5-completion.json",
+    "benchmarks/results/steps-6-8-completion.json",
+    "benchmarks/results/steps-6-8-conformance.json",
+    "benchmarks/results/steps-6-8-development-deterministic.json",
+    "benchmarks/results/steps-6-8-development-deterministic.md",
+    "benchmarks/results/steps-6-8-tests.txt",
+    "benchmarks/results/v04-baseline-reproduction.json",
+    "benchmarks/results/v04-development-deterministic.json",
+    "benchmarks/results/v04-development-deterministic.md",
+    "benchmarks/results/v04-tests.txt",
+    "benchmarks/suites/evaluation-v1/grading.json",
+    "benchmarks/suites/evaluation-v1/seal.json",
+    "benchmarks/suites/evaluation-v1/tasks.json"
+  ],
+  "reserved_evaluation_files_unchanged": true,
+  "unit_tests_passed": 212,
+  "compileall": "passed",
+  "git_diff_check": "passed"
+}

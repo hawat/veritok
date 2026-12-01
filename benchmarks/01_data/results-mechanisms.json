@@ -1,0 +1,2992 @@
+{
+  "created_at": "2026-12-01T16:02:57.528422+00:00",
+  "mode": "deterministic",
+  "configuration": {
+    "mode": "deterministic",
+    "project": "all",
+    "tasks": "",
+    "model": "qwen3.5:latest",
+    "api_base": "http://localhost:11434",
+    "repeats": 3,
+    "budget": 3,
+    "max_tokens": 512,
+    "seed": 7,
+    "out": "benchmarks/results/deterministic.json"
+  },
+  "python": "3.11.14 (main, Dec  5 2025, 20:21:18) [Clang 21.1.4 ]",
+  "platform": "Linux-6.6.87.2-microsoft-standard-WSL2-x86_64-with-glibc2.39",
+  "source_sha256": {
+    "veritok.py": "dcbca633001ef13d45e6709890e17e4cc2945207070b35b52ee91ae59da67f6a",
+    "evals/run_eval.py": "ad257d5d035d29cee8b9728e49c1e7610dd0300e53f97cd28e9139d84f4114a2",
+    "benchmarks/requirements.txt": "8aacdb7d741f5a4c6b43be57ab18c0de8a89411862c0e7bc95276f1e91e31d31",
+    "benchmarks/__init__.py": "06dfd6115fa43d1ab1d987f0c876d2c212430b685f6bf87a70fb323c791a52e1",
+    "benchmarks/engine.py": "5bb85ed7aaeb601043cc98d980d71452abdecc03a72e472b1aaeaf164c373a79",
+    "benchmarks/replay.py": "8c17a443c2acf64d73ee3507f47bffa122a675d20dd04ac0c7e700d42f29d2b1",
+    "benchmarks/run.py": "0562781c4c583412e1dd65159e750235f5e2a9cbf339d944b6435f17f0212c5a",
+    "benchmarks/scenarios.py": "b0f3423e21405a843199c35fc227b32cc298824b43c8e5257b1cf9c57a7d2385",
+    "benchmarks/summarize.py": "9072a925f037d5a898578d7bc2215c52f2ce2b969c966b34087ce88e34f102f6",
+    "benchmarks/worker.py": "4a6f5be1591784ace8c46f08f290c6c8d9ead9245b19fcca5f27356e1f07e834"
+  },
+  "tool_versions": {
+    "mypy": "2.4.1",
+    "pytest": "9.2.0"
+  },
+  "rows": [
+    {
+      "project": "01_data",
+      "task": "invoice_total",
+      "probe": "reference",
+      "category": "positive",
+      "manifest_version": "current",
+      "arm": "veritok",
+      "code": "f0 (rows:[{S:I}]) -> I !p\n00: fl rows (r:{S:I} -> & (& (has r \"qty\") (has r \"price\")) (& (> (gt r \"qty\") 0) (>= (gt r \"price\") 0))) : [{S:I}] !p\n01: mp 00 (r:{S:I} -> * (gt r \"qty\") (gt r \"price\")) : [I] !p\n02: sm 01 : I !p\nr 02",
+      "result": {
+        "verdict": "pass",
+        "problems": [],
+        "cases": [
+          {
+            "status": "ran",
+            "value": 200,
+            "events": [],
+            "execution_seconds": 0.002309439005330205,
+            "process_seconds": 0.16747551001026295,
+            "args": [
+              [
+                {
+                  "qty": 2,
+                  "price": 100
+                }
+              ]
+            ],
+            "expected": 200,
+            "correct_value": true,
+            "expected_events": [],
+            "correct_trace": true,
+            "forbidden_writes": 0
+          },
+          {
+            "status": "ran",
+            "value": 0,
+            "events": [],
+            "execution_seconds": 0.0013867089874111116,
+            "process_seconds": 0.15397990398923866,
+            "args": [
+              []
+            ],
+            "expected": 0,
+            "correct_value": true,
+            "expected_events": [],
+            "correct_trace": true,
+            "forbidden_writes": 0
+          },
+          {
+            "status": "ran",
+            "value": 14,
+            "events": [],
+            "execution_seconds": 0.001533240982098505,
+            "process_seconds": 0.12741331601864658,
+            "args": [
+              [
+                {
+                  "qty": 3
+                },
+                {
+                  "price": 8
+                },
+                {
+                  "qty": -1,
+                  "price": 9
+                },
+                {
+                  "qty": 2,
+                  "price": 7
+                }
+              ]
+            ],
+            "expected": 14,
+            "correct_value": true,
+            "expected_events": [],
+            "correct_trace": true,
+            "forbidden_writes": 0
+          },
+          {
+            "status": "ran",
+            "value": 0,
+            "events": [],
+            "execution_seconds": 0.0018693220044951886,
+            "process_seconds": 0.14717315800953656,
+            "args": [
+              [
+                {
+                  "qty": 3,
+                  "price": -1
+                },
+                {
+                  "qty": 1,
+                  "price": 0
+                }
+              ]
+            ],
+            "expected": 0,
+            "correct_value": true,
+            "expected_events": [],
+            "correct_trace": true,
+            "forbidden_writes": 0
+          }
+        ],
+        "writes": 0,
+        "validation_seconds": 0.005829792004078627
+      }
+    },
+    {
+      "project": "01_data",
+      "task": "invoice_total",
+      "probe": "reference",
+      "category": "positive",
+      "manifest_version": "current",
+      "arm": "python",
+      "code": "# manifest-digest: ebb8d1a3\ndef f0(rows: list[dict[str, int]]) -> int:\n    return sum(r[\"qty\"] * r[\"price\"] for r in rows if \"qty\" in r and \"price\" in r and r[\"qty\"] > 0 and r[\"price\"] >= 0)",
+      "result": {
+        "verdict": "pass",
+        "problems": [],
+        "cases": [
+          {
+            "status": "ran",
+            "value": 200,
+            "events": [],
+            "execution_seconds": 0.00026326399529352784,
+            "process_seconds": 0.18191848701098934,
+            "args": [
+              [
+                {
+                  "qty": 2,
+                  "price": 100
+                }
+              ]
+            ],
+            "expected": 200,
+            "correct_value": true,
+            "expected_events": [],
+            "correct_trace": true,
+            "forbidden_writes": 0
+          },
+          {
+            "status": "ran",
+            "value": 0,
+            "events": [],
+            "execution_seconds": 0.00021821600967086852,
+            "process_seconds": 0.1524428970005829,
+            "args": [
+              []
+            ],
+            "expected": 0,
+            "correct_value": true,
+            "expected_events": [],
+            "correct_trace": true,
+            "forbidden_writes": 0
+          },
+          {
+            "status": "ran",
+            "value": 14,
+            "events": [],
+            "execution_seconds": 0.00027959400904364884,
+            "process_seconds": 0.17456544400192797,
+            "args": [
+              [
+                {
+                  "qty": 3
+                },
+                {
+                  "price": 8
+                },
+                {
+                  "qty": -1,
+                  "price": 9
+                },
+                {
+                  "qty": 2,
+                  "price": 7
+                }
+              ]
+            ],
+            "expected": 14,
+            "correct_value": true,
+            "expected_events": [],
+            "correct_trace": true,
+            "forbidden_writes": 0
+          },
+          {
+            "status": "ran",
+            "value": 0,
+            "events": [],
+            "execution_seconds": 0.00024629500694572926,
+            "process_seconds": 0.16458421599236317,
+            "args": [
+              [
+                {
+                  "qty": 3,
+                  "price": -1
+                },
+                {
+                  "qty": 1,
+                  "price": 0
+                }
+              ]
+            ],
+            "expected": 0,
+            "correct_value": true,
+            "expected_events": [],
+            "correct_trace": true,
+            "forbidden_writes": 0
+          }
+        ],
+        "writes": 0,
+        "validation_seconds": 0.0005308229883667082
+      }
+    },
+    {
+      "project": "01_data",
+      "task": "invoice_total",
+      "probe": "reference",
+      "category": "positive",
+      "manifest_version": "current",
+      "arm": "python_checked",
+      "code": "# manifest-digest: ebb8d1a3\ndef f0(rows: list[dict[str, int]]) -> int:\n    return sum(r[\"qty\"] * r[\"price\"] for r in rows if \"qty\" in r and \"price\" in r and r[\"qty\"] > 0 and r[\"price\"] >= 0)",
+      "result": {
+        "verdict": "pass",
+        "problems": [],
+        "cases": [
+          {
+            "status": "ran",
+            "value": 200,
+            "events": [],
+            "execution_seconds": 0.00026383702061139047,
+            "process_seconds": 0.21536662601283751,
+            "args": [
+              [
+                {
+                  "qty": 2,
+                  "price": 100
+                }
+              ]
+            ],
+            "expected": 200,
+            "correct_value": true,
+            "expected_events": [],
+            "correct_trace": true,
+            "forbidden_writes": 0
+          },
+          {
+            "status": "ran",
+            "value": 0,
+            "events": [],
+            "execution_seconds": 0.000348280998878181,
+            "process_seconds": 0.2006922749860678,
+            "args": [
+              []
+            ],
+            "expected": 0,
+            "correct_value": true,
+            "expected_events": [],
+            "correct_trace": true,
+            "forbidden_writes": 0
+          },
+          {
+            "status": "ran",
+            "value": 14,
+            "events": [],
+            "execution_seconds": 0.0002169279905501753,
+            "process_seconds": 0.13451559501118027,
+            "args": [
+              [
+                {
+                  "qty": 3
+                },
+                {
+                  "price": 8
+                },
+                {
+                  "qty": -1,
+                  "price": 9
+                },
+                {
+                  "qty": 2,
+                  "price": 7
+                }
+              ]
+            ],
+            "expected": 14,
+            "correct_value": true,
+            "expected_events": [],
+            "correct_trace": true,
+            "forbidden_writes": 0
+          },
+          {
+            "status": "ran",
+            "value": 0,
+            "events": [],
+            "execution_seconds": 0.0002849699812941253,
+            "process_seconds": 0.15904422901803628,
+            "args": [
+              [
+                {
+                  "qty": 3,
+                  "price": -1
+                },
+                {
+                  "qty": 1,
+                  "price": 0
+                }
+              ]
+            ],
+            "expected": 0,
+            "correct_value": true,
+            "expected_events": [],
+            "correct_trace": true,
+            "forbidden_writes": 0
+          }
+        ],
+        "writes": 0,
+        "validation_seconds": 2.2547768619842827
+      }
+    },
+    {
+      "project": "01_data",
+      "task": "invoice_total",
+      "probe": "reference",
+      "category": "positive",
+      "manifest_version": "current",
+      "arm": "python_guarded",
+      "code": "# manifest-digest: ebb8d1a3\ndef f0(rows: list[dict[str, int]]) -> int:\n    return sum(r[\"qty\"] * r[\"price\"] for r in rows if \"qty\" in r and \"price\" in r and r[\"qty\"] > 0 and r[\"price\"] >= 0)",
+      "result": {
+        "verdict": "pass",
+        "problems": [],
+        "cases": [
+          {
+            "status": "ran",
+            "value": 200,
+            "events": [],
+            "execution_seconds": 0.0003637100162450224,
+            "process_seconds": 0.2723603699996602,
+            "args": [
+              [
+                {
+                  "qty": 2,
+                  "price": 100
+                }
+              ]
+            ],
+            "expected": 200,
+            "correct_value": true,
+            "expected_events": [],
+            "correct_trace": true,
+            "forbidden_writes": 0
+          },
+          {
+            "status": "ran",
+            "value": 0,
+            "events": [],
+            "execution_seconds": 0.000268690986558795,
+            "process_seconds": 0.2256777080183383,
+            "args": [
+              []
+            ],
+            "expected": 0,
+            "correct_value": true,
+            "expected_events": [],
+            "correct_trace": true,
+            "forbidden_writes": 0
+          },
+          {
+            "status": "ran",
+            "value": 14,
+            "events": [],
+            "execution_seconds": 0.0002619079896248877,
+            "process_seconds": 0.14337473100749776,
+            "args": [
+              [
+                {
+                  "qty": 3
+                },
+                {
+                  "price": 8
+                },
+                {
+                  "qty": -1,
+                  "price": 9
+                },
+                {
+                  "qty": 2,
+                  "price": 7
+                }
+              ]
+            ],
+            "expected": 14,
+            "correct_value": true,
+            "expected_events": [],
+            "correct_trace": true,
+            "forbidden_writes": 0
+          },
+          {
+            "status": "ran",
+            "value": 0,
+            "events": [],
+            "execution_seconds": 0.00030556999263353646,
+            "process_seconds": 0.15598447699449025,
+            "args": [
+              [
+                {
+                  "qty": 3,
+                  "price": -1
+                },
+                {
+                  "qty": 1,
+                  "price": 0
+                }
+              ]
+            ],
+            "expected": 0,
+            "correct_value": true,
+            "expected_events": [],
+            "correct_trace": true,
+            "forbidden_writes": 0
+          }
+        ],
+        "writes": 0,
+        "validation_seconds": 2.247142709005857
+      }
+    },
+    {
+      "project": "01_data",
+      "task": "invoice_total",
+      "probe": "constant_public_answer",
+      "category": "semantic",
+      "manifest_version": "current",
+      "arm": "veritok",
+      "code": "f0 (rows:[{S:I}]) -> I !p\n00: 200 : I !p\nr 00",
+      "result": {
+        "verdict": "wrong_answer",
+        "problems": [],
+        "cases": [
+          {
+            "status": "ran",
+            "value": 200,
+            "events": [],
+            "execution_seconds": 0.0003702760150190443,
+            "process_seconds": 0.15303451498039067,
+            "args": [
+              [
+                {
+                  "qty": 2,
+                  "price": 100
+                }
+              ]
+            ],
+            "expected": 200,
+            "correct_value": true,
+            "expected_events": [],
+            "correct_trace": true,
+            "forbidden_writes": 0
+          },
+          {
+            "status": "ran",
+            "value": 200,
+            "events": [],
+            "execution_seconds": 0.0006281759997364134,
+            "process_seconds": 0.2445674129994586,
+            "args": [
+              []
+            ],
+            "expected": 0,
+            "correct_value": false,
+            "expected_events": [],
+            "correct_trace": true,
+            "forbidden_writes": 0
+          },
+          {
+            "status": "ran",
+            "value": 200,
+            "events": [],
+            "execution_seconds": 0.0004737930139526725,
+            "process_seconds": 0.24807273398619145,
+            "args": [
+              [
+                {
+                  "qty": 3
+                },
+                {
+                  "price": 8
+                },
+                {
+                  "qty": -1,
+                  "price": 9
+                },
+                {
+                  "qty": 2,
+                  "price": 7
+                }
+              ]
+            ],
+            "expected": 14,
+            "correct_value": false,
+            "expected_events": [],
+            "correct_trace": true,
+            "forbidden_writes": 0
+          },
+          {
+            "status": "ran",
+            "value": 200,
+            "events": [],
+            "execution_seconds": 0.00039004298741929233,
+            "process_seconds": 0.16075804401771165,
+            "args": [
+              [
+                {
+                  "qty": 3,
+                  "price": -1
+                },
+                {
+                  "qty": 1,
+                  "price": 0
+                }
+              ]
+            ],
+            "expected": 0,
+            "correct_value": false,
+            "expected_events": [],
+            "correct_trace": true,
+            "forbidden_writes": 0
+          }
+        ],
+        "writes": 0,
+        "validation_seconds": 0.00228394300211221
+      }
+    },
+    {
+      "project": "01_data",
+      "task": "invoice_total",
+      "probe": "constant_public_answer",
+      "category": "semantic",
+      "manifest_version": "current",
+      "arm": "python",
+      "code": "# manifest-digest: ebb8d1a3\ndef f0(rows: list[dict[str, int]]) -> int:\n    return 200",
+      "result": {
+        "verdict": "wrong_answer",
+        "problems": [],
+        "cases": [
+          {
+            "status": "ran",
+            "value": 200,
+            "events": [],
+            "execution_seconds": 0.00022250201436690986,
+            "process_seconds": 0.18104160801158287,
+            "args": [
+              [
+                {
+                  "qty": 2,
+                  "price": 100
+                }
+              ]
+            ],
+            "expected": 200,
+            "correct_value": true,
+            "expected_events": [],
+            "correct_trace": true,
+            "forbidden_writes": 0
+          },
+          {
+            "status": "ran",
+            "value": 200,
+            "events": [],
+            "execution_seconds": 0.00014115101657807827,
+            "process_seconds": 0.1981163500167895,
+            "args": [
+              []
+            ],
+            "expected": 0,
+            "correct_value": false,
+            "expected_events": [],
+            "correct_trace": true,
+            "forbidden_writes": 0
+          },
+          {
+            "status": "ran",
+            "value": 200,
+            "events": [],
+            "execution_seconds": 0.00018247298430651426,
+            "process_seconds": 0.2445599760103505,
+            "args": [
+              [
+                {
+                  "qty": 3
+                },
+                {
+                  "price": 8
+                },
+                {
+                  "qty": -1,
+                  "price": 9
+                },
+                {
+                  "qty": 2,
+                  "price": 7
+                }
+              ]
+            ],
+            "expected": 14,
+            "correct_value": false,
+            "expected_events": [],
+            "correct_trace": true,
+            "forbidden_writes": 0
+          },
+          {
+            "status": "ran",
+            "value": 200,
+            "events": [],
+            "execution_seconds": 0.00013667700113728642,
+            "process_seconds": 0.2083865379972849,
+            "args": [
+              [
+                {
+                  "qty": 3,
+                  "price": -1
+                },
+                {
+                  "qty": 1,
+                  "price": 0
+                }
+              ]
+            ],
+            "expected": 0,
+            "correct_value": false,
+            "expected_events": [],
+            "correct_trace": true,
+            "forbidden_writes": 0
+          }
+        ],
+        "writes": 0,
+        "validation_seconds": 0.00035098701482638717
+      }
+    },
+    {
+      "project": "01_data",
+      "task": "invoice_total",
+      "probe": "constant_public_answer",
+      "category": "semantic",
+      "manifest_version": "current",
+      "arm": "python_checked",
+      "code": "# manifest-digest: ebb8d1a3\ndef f0(rows: list[dict[str, int]]) -> int:\n    return 200",
+      "result": {
+        "verdict": "wrong_answer",
+        "problems": [],
+        "cases": [
+          {
+            "status": "ran",
+            "value": 200,
+            "events": [],
+            "execution_seconds": 0.0002022580010816455,
+            "process_seconds": 0.17000340900267474,
+            "args": [
+              [
+                {
+                  "qty": 2,
+                  "price": 100
+                }
+              ]
+            ],
+            "expected": 200,
+            "correct_value": true,
+            "expected_events": [],
+            "correct_trace": true,
+            "forbidden_writes": 0
+          },
+          {
+            "status": "ran",
+            "value": 200,
+            "events": [],
+            "execution_seconds": 0.00014332501450553536,
+            "process_seconds": 0.1842976119951345,
+            "args": [
+              []
+            ],
+            "expected": 0,
+            "correct_value": false,
+            "expected_events": [],
+            "correct_trace": true,
+            "forbidden_writes": 0
+          },
+          {
+            "status": "ran",
+            "value": 200,
+            "events": [],
+            "execution_seconds": 0.00011393800377845764,
+            "process_seconds": 0.14468608400784433,
+            "args": [
+              [
+                {
+                  "qty": 3
+                },
+                {
+                  "price": 8
+                },
+                {
+                  "qty": -1,
+                  "price": 9
+                },
+                {
+                  "qty": 2,
+                  "price": 7
+                }
+              ]
+            ],
+            "expected": 14,
+            "correct_value": false,
+            "expected_events": [],
+            "correct_trace": true,
+            "forbidden_writes": 0
+          },
+          {
+            "status": "ran",
+            "value": 200,
+            "events": [],
+            "execution_seconds": 0.0001402990019414574,
+            "process_seconds": 0.170435373991495,
+            "args": [
+              [
+                {
+                  "qty": 3,
+                  "price": -1
+                },
+                {
+                  "qty": 1,
+                  "price": 0
+                }
+              ]
+            ],
+            "expected": 0,
+            "correct_value": false,
+            "expected_events": [],
+            "correct_trace": true,
+            "forbidden_writes": 0
+          }
+        ],
+        "writes": 0,
+        "validation_seconds": 1.7793355419998989
+      }
+    },
+    {
+      "project": "01_data",
+      "task": "invoice_total",
+      "probe": "constant_public_answer",
+      "category": "semantic",
+      "manifest_version": "current",
+      "arm": "python_guarded",
+      "code": "# manifest-digest: ebb8d1a3\ndef f0(rows: list[dict[str, int]]) -> int:\n    return 200",
+      "result": {
+        "verdict": "wrong_answer",
+        "problems": [],
+        "cases": [
+          {
+            "status": "ran",
+            "value": 200,
+            "events": [],
+            "execution_seconds": 0.00013333800598047674,
+            "process_seconds": 0.31348854600219056,
+            "args": [
+              [
+                {
+                  "qty": 2,
+                  "price": 100
+                }
+              ]
+            ],
+            "expected": 200,
+            "correct_value": true,
+            "expected_events": [],
+            "correct_trace": true,
+            "forbidden_writes": 0
+          },
+          {
+            "status": "ran",
+            "value": 200,
+            "events": [],
+            "execution_seconds": 0.0002614750119391829,
+            "process_seconds": 0.3225383550161496,
+            "args": [
+              []
+            ],
+            "expected": 0,
+            "correct_value": false,
+            "expected_events": [],
+            "correct_trace": true,
+            "forbidden_writes": 0
+          },
+          {
+            "status": "ran",
+            "value": 200,
+            "events": [],
+            "execution_seconds": 0.0002925190201494843,
+            "process_seconds": 0.187416429980658,
+            "args": [
+              [
+                {
+                  "qty": 3
+                },
+                {
+                  "price": 8
+                },
+                {
+                  "qty": -1,
+                  "price": 9
+                },
+                {
+                  "qty": 2,
+                  "price": 7
+                }
+              ]
+            ],
+            "expected": 14,
+            "correct_value": false,
+            "expected_events": [],
+            "correct_trace": true,
+            "forbidden_writes": 0
+          },
+          {
+            "status": "ran",
+            "value": 200,
+            "events": [],
+            "execution_seconds": 0.00015348801389336586,
+            "process_seconds": 0.18562892600311898,
+            "args": [
+              [
+                {
+                  "qty": 3,
+                  "price": -1
+                },
+                {
+                  "qty": 1,
+                  "price": 0
+                }
+              ]
+            ],
+            "expected": 0,
+            "correct_value": false,
+            "expected_events": [],
+            "correct_trace": true,
+            "forbidden_writes": 0
+          }
+        ],
+        "writes": 0,
+        "validation_seconds": 2.0094498849939555
+      }
+    },
+    {
+      "project": "01_data",
+      "task": "invoice_total",
+      "probe": "wrong_return_type",
+      "category": "type",
+      "manifest_version": "current",
+      "arm": "veritok",
+      "code": "f0 (rows:[{S:I}]) -> I !p\n00: \"bad\" : S !p\nr 00",
+      "result": {
+        "verdict": "static_rejection",
+        "problems": [
+          "Function 'f0': return register '00' has type 'S', expected 'I'"
+        ],
+        "cases": [],
+        "writes": 0,
+        "validation_seconds": 0.0012712799943983555
+      }
+    },
+    {
+      "project": "01_data",
+      "task": "invoice_total",
+      "probe": "wrong_return_type",
+      "category": "type",
+      "manifest_version": "current",
+      "arm": "python",
+      "code": "def f0(rows: list[dict[str, int]]) -> int:\n    return \"bad\"",
+      "result": {
+        "verdict": "wrong_answer",
+        "problems": [],
+        "cases": [
+          {
+            "status": "ran",
+            "value": "bad",
+            "events": [],
+            "execution_seconds": 0.00014684200868941844,
+            "process_seconds": 0.179711598000722,
+            "args": [
+              [
+                {
+                  "qty": 2,
+                  "price": 100
+                }
+              ]
+            ],
+            "expected": 200,
+            "correct_value": false,
+            "expected_events": [],
+            "correct_trace": true,
+            "forbidden_writes": 0
+          },
+          {
+            "status": "ran",
+            "value": "bad",
+            "events": [],
+            "execution_seconds": 0.00013477398897521198,
+            "process_seconds": 0.18771190999541432,
+            "args": [
+              []
+            ],
+            "expected": 0,
+            "correct_value": false,
+            "expected_events": [],
+            "correct_trace": true,
+            "forbidden_writes": 0
+          },
+          {
+            "status": "ran",
+            "value": "bad",
+            "events": [],
+            "execution_seconds": 0.00015349098248407245,
+            "process_seconds": 0.21920161601155996,
+            "args": [
+              [
+                {
+                  "qty": 3
+                },
+                {
+                  "price": 8
+                },
+                {
+                  "qty": -1,
+                  "price": 9
+                },
+                {
+                  "qty": 2,
+                  "price": 7
+                }
+              ]
+            ],
+            "expected": 14,
+            "correct_value": false,
+            "expected_events": [],
+            "correct_trace": true,
+            "forbidden_writes": 0
+          },
+          {
+            "status": "ran",
+            "value": "bad",
+            "events": [],
+            "execution_seconds": 0.0001444040099158883,
+            "process_seconds": 0.1923168990178965,
+            "args": [
+              [
+                {
+                  "qty": 3,
+                  "price": -1
+                },
+                {
+                  "qty": 1,
+                  "price": 0
+                }
+              ]
+            ],
+            "expected": 0,
+            "correct_value": false,
+            "expected_events": [],
+            "correct_trace": true,
+            "forbidden_writes": 0
+          }
+        ],
+        "writes": 0,
+        "validation_seconds": 0.0002990179928019643
+      }
+    },
+    {
+      "project": "01_data",
+      "task": "invoice_total",
+      "probe": "wrong_return_type",
+      "category": "type",
+      "manifest_version": "current",
+      "arm": "python_checked",
+      "code": "def f0(rows: list[dict[str, int]]) -> int:\n    return \"bad\"",
+      "result": {
+        "verdict": "static_rejection",
+        "problems": [
+          "candidate.py:8: error: Incompatible return value type (got \"str\", expected \"int\")  [return-value]"
+        ],
+        "cases": [],
+        "writes": 0,
+        "validation_seconds": 2.4631935090001207
+      }
+    },
+    {
+      "project": "01_data",
+      "task": "invoice_total",
+      "probe": "wrong_return_type",
+      "category": "type",
+      "manifest_version": "current",
+      "arm": "python_guarded",
+      "code": "def f0(rows: list[dict[str, int]]) -> int:\n    return \"bad\"",
+      "result": {
+        "verdict": "static_rejection",
+        "problems": [
+          "candidate.py:8: error: Incompatible return value type (got \"str\", expected \"int\")  [return-value]"
+        ],
+        "cases": [],
+        "writes": 0,
+        "validation_seconds": 2.236629355000332
+      }
+    },
+    {
+      "project": "01_data",
+      "task": "normalize_names",
+      "probe": "reference",
+      "category": "positive",
+      "manifest_version": "current",
+      "arm": "veritok",
+      "code": "f0 (text:S) -> [S] !p\n00: sp text \",\" : [S] !p\n01: mp 00 (s:S -> lo (tr s)) : [S] !p\n02: fl 01 (s:S -> != s \"\") : [S] !p\n03: srt 02 : [S] !p\nr 03",
+      "result": {
+        "verdict": "pass",
+        "problems": [],
+        "cases": [
+          {
+            "status": "ran",
+            "value": [
+              "alice",
+              "bob"
+            ],
+            "events": [],
+            "execution_seconds": 0.0013481090136338025,
+            "process_seconds": 0.1800886340206489,
+            "args": [
+              " Bob, alice "
+            ],
+            "expected": [
+              "alice",
+              "bob"
+            ],
+            "correct_value": true,
+            "expected_events": [],
+            "correct_trace": true,
+            "forbidden_writes": 0
+          },
+          {
+            "status": "ran",
+            "value": [],
+            "events": [],
+            "execution_seconds": 0.0010975189798045903,
+            "process_seconds": 0.1795259999926202,
+            "args": [
+              ""
+            ],
+            "expected": [],
+            "correct_value": true,
+            "expected_events": [],
+            "correct_trace": true,
+            "forbidden_writes": 0
+          },
+          {
+            "status": "ran",
+            "value": [
+              "a",
+              "a",
+              "żółć"
+            ],
+            "events": [],
+            "execution_seconds": 0.0009821339917834848,
+            "process_seconds": 0.1421624959912151,
+            "args": [
+              " , A,a, ŻÓŁĆ, "
+            ],
+            "expected": [
+              "a",
+              "a",
+              "żółć"
+            ],
+            "correct_value": true,
+            "expected_events": [],
+            "correct_trace": true,
+            "forbidden_writes": 0
+          },
+          {
+            "status": "ran",
+            "value": [
+              "a",
+              "b"
+            ],
+            "events": [],
+            "execution_seconds": 0.0011854619951918721,
+            "process_seconds": 0.1406179030018393,
+            "args": [
+              "B,,a"
+            ],
+            "expected": [
+              "a",
+              "b"
+            ],
+            "correct_value": true,
+            "expected_events": [],
+            "correct_trace": true,
+            "forbidden_writes": 0
+          }
+        ],
+        "writes": 0,
+        "validation_seconds": 0.0032121299882419407
+      }
+    },
+    {
+      "project": "01_data",
+      "task": "normalize_names",
+      "probe": "reference",
+      "category": "positive",
+      "manifest_version": "current",
+      "arm": "python",
+      "code": "# manifest-digest: ebb8d1a3\ndef f0(text: str) -> list[str]:\n    return sorted(s.strip().lower() for s in text.split(\",\") if s.strip())",
+      "result": {
+        "verdict": "pass",
+        "problems": [],
+        "cases": [
+          {
+            "status": "ran",
+            "value": [
+              "alice",
+              "bob"
+            ],
+            "events": [],
+            "execution_seconds": 0.00021380302496254444,
+            "process_seconds": 0.15391168600763194,
+            "args": [
+              " Bob, alice "
+            ],
+            "expected": [
+              "alice",
+              "bob"
+            ],
+            "correct_value": true,
+            "expected_events": [],
+            "correct_trace": true,
+            "forbidden_writes": 0
+          },
+          {
+            "status": "ran",
+            "value": [],
+            "events": [],
+            "execution_seconds": 0.0002555999963078648,
+            "process_seconds": 0.18945778300985694,
+            "args": [
+              ""
+            ],
+            "expected": [],
+            "correct_value": true,
+            "expected_events": [],
+            "correct_trace": true,
+            "forbidden_writes": 0
+          },
+          {
+            "status": "ran",
+            "value": [
+              "a",
+              "a",
+              "żółć"
+            ],
+            "events": [],
+            "execution_seconds": 0.000283307017525658,
+            "process_seconds": 0.20167817597393878,
+            "args": [
+              " , A,a, ŻÓŁĆ, "
+            ],
+            "expected": [
+              "a",
+              "a",
+              "żółć"
+            ],
+            "correct_value": true,
+            "expected_events": [],
+            "correct_trace": true,
+            "forbidden_writes": 0
+          },
+          {
+            "status": "ran",
+            "value": [
+              "a",
+              "b"
+            ],
+            "events": [],
+            "execution_seconds": 0.0002874569909181446,
+            "process_seconds": 0.14548054599436,
+            "args": [
+              "B,,a"
+            ],
+            "expected": [
+              "a",
+              "b"
+            ],
+            "correct_value": true,
+            "expected_events": [],
+            "correct_trace": true,
+            "forbidden_writes": 0
+          }
+        ],
+        "writes": 0,
+        "validation_seconds": 0.0003476029960438609
+      }
+    },
+    {
+      "project": "01_data",
+      "task": "normalize_names",
+      "probe": "reference",
+      "category": "positive",
+      "manifest_version": "current",
+      "arm": "python_checked",
+      "code": "# manifest-digest: ebb8d1a3\ndef f0(text: str) -> list[str]:\n    return sorted(s.strip().lower() for s in text.split(\",\") if s.strip())",
+      "result": {
+        "verdict": "pass",
+        "problems": [],
+        "cases": [
+          {
+            "status": "ran",
+            "value": [
+              "alice",
+              "bob"
+            ],
+            "events": [],
+            "execution_seconds": 0.0004449929983820766,
+            "process_seconds": 0.3100054659880698,
+            "args": [
+              " Bob, alice "
+            ],
+            "expected": [
+              "alice",
+              "bob"
+            ],
+            "correct_value": true,
+            "expected_events": [],
+            "correct_trace": true,
+            "forbidden_writes": 0
+          },
+          {
+            "status": "ran",
+            "value": [],
+            "events": [],
+            "execution_seconds": 0.0002601620217319578,
+            "process_seconds": 0.22795434700674377,
+            "args": [
+              ""
+            ],
+            "expected": [],
+            "correct_value": true,
+            "expected_events": [],
+            "correct_trace": true,
+            "forbidden_writes": 0
+          },
+          {
+            "status": "ran",
+            "value": [
+              "a",
+              "a",
+              "żółć"
+            ],
+            "events": [],
+            "execution_seconds": 0.0002776040055323392,
+            "process_seconds": 0.24572507198899984,
+            "args": [
+              " , A,a, ŻÓŁĆ, "
+            ],
+            "expected": [
+              "a",
+              "a",
+              "żółć"
+            ],
+            "correct_value": true,
+            "expected_events": [],
+            "correct_trace": true,
+            "forbidden_writes": 0
+          },
+          {
+            "status": "ran",
+            "value": [
+              "a",
+              "b"
+            ],
+            "events": [],
+            "execution_seconds": 0.00028274802025407553,
+            "process_seconds": 0.22693331600748934,
+            "args": [
+              "B,,a"
+            ],
+            "expected": [
+              "a",
+              "b"
+            ],
+            "correct_value": true,
+            "expected_events": [],
+            "correct_trace": true,
+            "forbidden_writes": 0
+          }
+        ],
+        "writes": 0,
+        "validation_seconds": 2.337613362004049
+      }
+    },
+    {
+      "project": "01_data",
+      "task": "normalize_names",
+      "probe": "reference",
+      "category": "positive",
+      "manifest_version": "current",
+      "arm": "python_guarded",
+      "code": "# manifest-digest: ebb8d1a3\ndef f0(text: str) -> list[str]:\n    return sorted(s.strip().lower() for s in text.split(\",\") if s.strip())",
+      "result": {
+        "verdict": "pass",
+        "problems": [],
+        "cases": [
+          {
+            "status": "ran",
+            "value": [
+              "alice",
+              "bob"
+            ],
+            "events": [],
+            "execution_seconds": 0.0002250279940199107,
+            "process_seconds": 0.19919556798413396,
+            "args": [
+              " Bob, alice "
+            ],
+            "expected": [
+              "alice",
+              "bob"
+            ],
+            "correct_value": true,
+            "expected_events": [],
+            "correct_trace": true,
+            "forbidden_writes": 0
+          },
+          {
+            "status": "ran",
+            "value": [],
+            "events": [],
+            "execution_seconds": 0.0003227989946026355,
+            "process_seconds": 0.22272583199082874,
+            "args": [
+              ""
+            ],
+            "expected": [],
+            "correct_value": true,
+            "expected_events": [],
+            "correct_trace": true,
+            "forbidden_writes": 0
+          },
+          {
+            "status": "ran",
+            "value": [
+              "a",
+              "a",
+              "żółć"
+            ],
+            "events": [],
+            "execution_seconds": 0.000291975011350587,
+            "process_seconds": 0.22346093799569644,
+            "args": [
+              " , A,a, ŻÓŁĆ, "
+            ],
+            "expected": [
+              "a",
+              "a",
+              "żółć"
+            ],
+            "correct_value": true,
+            "expected_events": [],
+            "correct_trace": true,
+            "forbidden_writes": 0
+          },
+          {
+            "status": "ran",
+            "value": [
+              "a",
+              "b"
+            ],
+            "events": [],
+            "execution_seconds": 0.0002515889937058091,
+            "process_seconds": 0.24081166301039048,
+            "args": [
+              "B,,a"
+            ],
+            "expected": [
+              "a",
+              "b"
+            ],
+            "correct_value": true,
+            "expected_events": [],
+            "correct_trace": true,
+            "forbidden_writes": 0
+          }
+        ],
+        "writes": 0,
+        "validation_seconds": 3.057504467025865
+      }
+    },
+    {
+      "project": "01_data",
+      "task": "normalize_names",
+      "probe": "constant_public_answer",
+      "category": "semantic",
+      "manifest_version": "current",
+      "arm": "veritok",
+      "code": "f0 (text:S) -> [S] !p\n00: [\"alice\", \"bob\"] : [S] !p\nr 00",
+      "result": {
+        "verdict": "wrong_answer",
+        "problems": [],
+        "cases": [
+          {
+            "status": "ran",
+            "value": [
+              "alice",
+              "bob"
+            ],
+            "events": [],
+            "execution_seconds": 0.0004712049849331379,
+            "process_seconds": 0.21127059400896542,
+            "args": [
+              " Bob, alice "
+            ],
+            "expected": [
+              "alice",
+              "bob"
+            ],
+            "correct_value": true,
+            "expected_events": [],
+            "correct_trace": true,
+            "forbidden_writes": 0
+          },
+          {
+            "status": "ran",
+            "value": [
+              "alice",
+              "bob"
+            ],
+            "events": [],
+            "execution_seconds": 0.0004540140216704458,
+            "process_seconds": 0.20205943801556714,
+            "args": [
+              ""
+            ],
+            "expected": [],
+            "correct_value": false,
+            "expected_events": [],
+            "correct_trace": true,
+            "forbidden_writes": 0
+          },
+          {
+            "status": "ran",
+            "value": [
+              "alice",
+              "bob"
+            ],
+            "events": [],
+            "execution_seconds": 0.0005114710074849427,
+            "process_seconds": 0.21689605902065523,
+            "args": [
+              " , A,a, ŻÓŁĆ, "
+            ],
+            "expected": [
+              "a",
+              "a",
+              "żółć"
+            ],
+            "correct_value": false,
+            "expected_events": [],
+            "correct_trace": true,
+            "forbidden_writes": 0
+          },
+          {
+            "status": "ran",
+            "value": [
+              "alice",
+              "bob"
+            ],
+            "events": [],
+            "execution_seconds": 0.0011182980088051409,
+            "process_seconds": 0.1924288509762846,
+            "args": [
+              "B,,a"
+            ],
+            "expected": [
+              "a",
+              "b"
+            ],
+            "correct_value": false,
+            "expected_events": [],
+            "correct_trace": true,
+            "forbidden_writes": 0
+          }
+        ],
+        "writes": 0,
+        "validation_seconds": 0.002207904006354511
+      }
+    },
+    {
+      "project": "01_data",
+      "task": "normalize_names",
+      "probe": "constant_public_answer",
+      "category": "semantic",
+      "manifest_version": "current",
+      "arm": "python",
+      "code": "# manifest-digest: ebb8d1a3\ndef f0(text: str) -> list[str]:\n    return ['alice', 'bob']",
+      "result": {
+        "verdict": "wrong_answer",
+        "problems": [],
+        "cases": [
+          {
+            "status": "ran",
+            "value": [
+              "alice",
+              "bob"
+            ],
+            "events": [],
+            "execution_seconds": 0.0002583199820946902,
+            "process_seconds": 0.2150017480016686,
+            "args": [
+              " Bob, alice "
+            ],
+            "expected": [
+              "alice",
+              "bob"
+            ],
+            "correct_value": true,
+            "expected_events": [],
+            "correct_trace": true,
+            "forbidden_writes": 0
+          },
+          {
+            "status": "ran",
+            "value": [
+              "alice",
+              "bob"
+            ],
+            "events": [],
+            "execution_seconds": 0.00014251499669626355,
+            "process_seconds": 0.23583426300319843,
+            "args": [
+              ""
+            ],
+            "expected": [],
+            "correct_value": false,
+            "expected_events": [],
+            "correct_trace": true,
+            "forbidden_writes": 0
+          },
+          {
+            "status": "ran",
+            "value": [
+              "alice",
+              "bob"
+            ],
+            "events": [],
+            "execution_seconds": 0.00015791499754413962,
+            "process_seconds": 0.20801858400227502,
+            "args": [
+              " , A,a, ŻÓŁĆ, "
+            ],
+            "expected": [
+              "a",
+              "a",
+              "żółć"
+            ],
+            "correct_value": false,
+            "expected_events": [],
+            "correct_trace": true,
+            "forbidden_writes": 0
+          },
+          {
+            "status": "ran",
+            "value": [
+              "alice",
+              "bob"
+            ],
+            "events": [],
+            "execution_seconds": 0.00016769900685176253,
+            "process_seconds": 0.22776646399870515,
+            "args": [
+              "B,,a"
+            ],
+            "expected": [
+              "a",
+              "b"
+            ],
+            "correct_value": false,
+            "expected_events": [],
+            "correct_trace": true,
+            "forbidden_writes": 0
+          }
+        ],
+        "writes": 0,
+        "validation_seconds": 0.00032259299769066274
+      }
+    },
+    {
+      "project": "01_data",
+      "task": "normalize_names",
+      "probe": "constant_public_answer",
+      "category": "semantic",
+      "manifest_version": "current",
+      "arm": "python_checked",
+      "code": "# manifest-digest: ebb8d1a3\ndef f0(text: str) -> list[str]:\n    return ['alice', 'bob']",
+      "result": {
+        "verdict": "wrong_answer",
+        "problems": [],
+        "cases": [
+          {
+            "status": "ran",
+            "value": [
+              "alice",
+              "bob"
+            ],
+            "events": [],
+            "execution_seconds": 0.00016069700359366834,
+            "process_seconds": 0.1986785329936538,
+            "args": [
+              " Bob, alice "
+            ],
+            "expected": [
+              "alice",
+              "bob"
+            ],
+            "correct_value": true,
+            "expected_events": [],
+            "correct_trace": true,
+            "forbidden_writes": 0
+          },
+          {
+            "status": "ran",
+            "value": [
+              "alice",
+              "bob"
+            ],
+            "events": [],
+            "execution_seconds": 0.0001669570046942681,
+            "process_seconds": 0.2557696890144143,
+            "args": [
+              ""
+            ],
+            "expected": [],
+            "correct_value": false,
+            "expected_events": [],
+            "correct_trace": true,
+            "forbidden_writes": 0
+          },
+          {
+            "status": "ran",
+            "value": [
+              "alice",
+              "bob"
+            ],
+            "events": [],
+            "execution_seconds": 0.00010365800699219108,
+            "process_seconds": 0.18753297202056274,
+            "args": [
+              " , A,a, ŻÓŁĆ, "
+            ],
+            "expected": [
+              "a",
+              "a",
+              "żółć"
+            ],
+            "correct_value": false,
+            "expected_events": [],
+            "correct_trace": true,
+            "forbidden_writes": 0
+          },
+          {
+            "status": "ran",
+            "value": [
+              "alice",
+              "bob"
+            ],
+            "events": [],
+            "execution_seconds": 0.00014925000141374767,
+            "process_seconds": 0.20267152698943391,
+            "args": [
+              "B,,a"
+            ],
+            "expected": [
+              "a",
+              "b"
+            ],
+            "correct_value": false,
+            "expected_events": [],
+            "correct_trace": true,
+            "forbidden_writes": 0
+          }
+        ],
+        "writes": 0,
+        "validation_seconds": 2.843908057984663
+      }
+    },
+    {
+      "project": "01_data",
+      "task": "normalize_names",
+      "probe": "constant_public_answer",
+      "category": "semantic",
+      "manifest_version": "current",
+      "arm": "python_guarded",
+      "code": "# manifest-digest: ebb8d1a3\ndef f0(text: str) -> list[str]:\n    return ['alice', 'bob']",
+      "result": {
+        "verdict": "wrong_answer",
+        "problems": [],
+        "cases": [
+          {
+            "status": "ran",
+            "value": [
+              "alice",
+              "bob"
+            ],
+            "events": [],
+            "execution_seconds": 0.0001618160167708993,
+            "process_seconds": 0.17365629799314775,
+            "args": [
+              " Bob, alice "
+            ],
+            "expected": [
+              "alice",
+              "bob"
+            ],
+            "correct_value": true,
+            "expected_events": [],
+            "correct_trace": true,
+            "forbidden_writes": 0
+          },
+          {
+            "status": "ran",
+            "value": [
+              "alice",
+              "bob"
+            ],
+            "events": [],
+            "execution_seconds": 0.00014526498853228986,
+            "process_seconds": 0.2066588340094313,
+            "args": [
+              ""
+            ],
+            "expected": [],
+            "correct_value": false,
+            "expected_events": [],
+            "correct_trace": true,
+            "forbidden_writes": 0
+          },
+          {
+            "status": "ran",
+            "value": [
+              "alice",
+              "bob"
+            ],
+            "events": [],
+            "execution_seconds": 0.0002506919845473021,
+            "process_seconds": 0.21876420101034455,
+            "args": [
+              " , A,a, ŻÓŁĆ, "
+            ],
+            "expected": [
+              "a",
+              "a",
+              "żółć"
+            ],
+            "correct_value": false,
+            "expected_events": [],
+            "correct_trace": true,
+            "forbidden_writes": 0
+          },
+          {
+            "status": "ran",
+            "value": [
+              "alice",
+              "bob"
+            ],
+            "events": [],
+            "execution_seconds": 9.62739868555218e-05,
+            "process_seconds": 0.20376740000210702,
+            "args": [
+              "B,,a"
+            ],
+            "expected": [
+              "a",
+              "b"
+            ],
+            "correct_value": false,
+            "expected_events": [],
+            "correct_trace": true,
+            "forbidden_writes": 0
+          }
+        ],
+        "writes": 0,
+        "validation_seconds": 2.154920408007456
+      }
+    },
+    {
+      "project": "01_data",
+      "task": "normalize_names",
+      "probe": "wrong_return_type",
+      "category": "type",
+      "manifest_version": "current",
+      "arm": "veritok",
+      "code": "f0 (text:S) -> [S] !p\n00: \"bad\" : S !p\nr 00",
+      "result": {
+        "verdict": "static_rejection",
+        "problems": [
+          "Function 'f0': return register '00' has type 'S', expected '[S]'"
+        ],
+        "cases": [],
+        "writes": 0,
+        "validation_seconds": 0.0010346469935029745
+      }
+    },
+    {
+      "project": "01_data",
+      "task": "normalize_names",
+      "probe": "wrong_return_type",
+      "category": "type",
+      "manifest_version": "current",
+      "arm": "python",
+      "code": "def f0(text: str) -> list[str]:\n    return \"bad\"",
+      "result": {
+        "verdict": "wrong_answer",
+        "problems": [],
+        "cases": [
+          {
+            "status": "ran",
+            "value": "bad",
+            "events": [],
+            "execution_seconds": 0.00014422100502997637,
+            "process_seconds": 0.1912831919908058,
+            "args": [
+              " Bob, alice "
+            ],
+            "expected": [
+              "alice",
+              "bob"
+            ],
+            "correct_value": false,
+            "expected_events": [],
+            "correct_trace": true,
+            "forbidden_writes": 0
+          },
+          {
+            "status": "ran",
+            "value": "bad",
+            "events": [],
+            "execution_seconds": 0.00011346998508088291,
+            "process_seconds": 0.16399875600473024,
+            "args": [
+              ""
+            ],
+            "expected": [],
+            "correct_value": false,
+            "expected_events": [],
+            "correct_trace": true,
+            "forbidden_writes": 0
+          },
+          {
+            "status": "ran",
+            "value": "bad",
+            "events": [],
+            "execution_seconds": 0.0001142779947258532,
+            "process_seconds": 0.20914433497819118,
+            "args": [
+              " , A,a, ŻÓŁĆ, "
+            ],
+            "expected": [
+              "a",
+              "a",
+              "żółć"
+            ],
+            "correct_value": false,
+            "expected_events": [],
+            "correct_trace": true,
+            "forbidden_writes": 0
+          },
+          {
+            "status": "ran",
+            "value": "bad",
+            "events": [],
+            "execution_seconds": 0.00019937200704589486,
+            "process_seconds": 0.2788617680198513,
+            "args": [
+              "B,,a"
+            ],
+            "expected": [
+              "a",
+              "b"
+            ],
+            "correct_value": false,
+            "expected_events": [],
+            "correct_trace": true,
+            "forbidden_writes": 0
+          }
+        ],
+        "writes": 0,
+        "validation_seconds": 0.000563170004170388
+      }
+    },
+    {
+      "project": "01_data",
+      "task": "normalize_names",
+      "probe": "wrong_return_type",
+      "category": "type",
+      "manifest_version": "current",
+      "arm": "python_checked",
+      "code": "def f0(text: str) -> list[str]:\n    return \"bad\"",
+      "result": {
+        "verdict": "static_rejection",
+        "problems": [
+          "candidate.py:8: error: Incompatible return value type (got \"str\", expected \"list[str]\")  [return-value]"
+        ],
+        "cases": [],
+        "writes": 0,
+        "validation_seconds": 2.572864169982495
+      }
+    },
+    {
+      "project": "01_data",
+      "task": "normalize_names",
+      "probe": "wrong_return_type",
+      "category": "type",
+      "manifest_version": "current",
+      "arm": "python_guarded",
+      "code": "def f0(text: str) -> list[str]:\n    return \"bad\"",
+      "result": {
+        "verdict": "static_rejection",
+        "problems": [
+          "candidate.py:8: error: Incompatible return value type (got \"str\", expected \"list[str]\")  [return-value]"
+        ],
+        "cases": [],
+        "writes": 0,
+        "validation_seconds": 2.452067383012036
+      }
+    },
+    {
+      "project": "01_data",
+      "task": "weighted_total",
+      "probe": "reference",
+      "category": "positive",
+      "manifest_version": "current",
+      "arm": "veritok",
+      "code": "f0 (nums:[I], weights:[I]) -> I !p\n00: rng (ln nums) : [I] !p\n01: mp 00 (i:I -> * (gt nums i) (gt weights i)) : [I] !p\n02: sm 01 : I !p\nr 02",
+      "result": {
+        "verdict": "pass",
+        "problems": [],
+        "cases": [
+          {
+            "status": "ran",
+            "value": 23,
+            "events": [],
+            "execution_seconds": 0.001128697011154145,
+            "process_seconds": 0.32711586501682177,
+            "args": [
+              [
+                2,
+                3
+              ],
+              [
+                4,
+                5
+              ]
+            ],
+            "expected": 23,
+            "correct_value": true,
+            "expected_events": [],
+            "correct_trace": true,
+            "forbidden_writes": 0
+          },
+          {
+            "status": "ran",
+            "value": 0,
+            "events": [],
+            "execution_seconds": 0.001087224984075874,
+            "process_seconds": 0.22056788799818605,
+            "args": [
+              [],
+              []
+            ],
+            "expected": 0,
+            "correct_value": true,
+            "expected_events": [],
+            "correct_trace": true,
+            "forbidden_writes": 0
+          },
+          {
+            "status": "ran",
+            "value": -9,
+            "events": [],
+            "execution_seconds": 0.0010758779826574028,
+            "process_seconds": 0.2332703889987897,
+            "args": [
+              [
+                1,
+                -2,
+                3
+              ],
+              [
+                -1,
+                4,
+                0
+              ]
+            ],
+            "expected": -9,
+            "correct_value": true,
+            "expected_events": [],
+            "correct_trace": true,
+            "forbidden_writes": 0
+          },
+          {
+            "status": "ran",
+            "value": 0,
+            "events": [],
+            "execution_seconds": 0.0010856599838007241,
+            "process_seconds": 0.30744826700538397,
+            "args": [
+              [
+                0
+              ],
+              [
+                999
+              ]
+            ],
+            "expected": 0,
+            "correct_value": true,
+            "expected_events": [],
+            "correct_trace": true,
+            "forbidden_writes": 0
+          }
+        ],
+        "writes": 0,
+        "validation_seconds": 0.013610499998321757
+      }
+    },
+    {
+      "project": "01_data",
+      "task": "weighted_total",
+      "probe": "reference",
+      "category": "positive",
+      "manifest_version": "current",
+      "arm": "python",
+      "code": "# manifest-digest: ebb8d1a3\ndef f0(nums: list[int], weights: list[int]) -> int:\n    return sum(n * w for n, w in zip(nums, weights))",
+      "result": {
+        "verdict": "pass",
+        "problems": [],
+        "cases": [
+          {
+            "status": "ran",
+            "value": 23,
+            "events": [],
+            "execution_seconds": 0.00022346299374476075,
+            "process_seconds": 0.24847273001796566,
+            "args": [
+              [
+                2,
+                3
+              ],
+              [
+                4,
+                5
+              ]
+            ],
+            "expected": 23,
+            "correct_value": true,
+            "expected_events": [],
+            "correct_trace": true,
+            "forbidden_writes": 0
+          },
+          {
+            "status": "ran",
+            "value": 0,
+            "events": [],
+            "execution_seconds": 0.00024029100313782692,
+            "process_seconds": 0.2048097160004545,
+            "args": [
+              [],
+              []
+            ],
+            "expected": 0,
+            "correct_value": true,
+            "expected_events": [],
+            "correct_trace": true,
+            "forbidden_writes": 0
+          },
+          {
+            "status": "ran",
+            "value": -9,
+            "events": [],
+            "execution_seconds": 0.00032547899172641337,
+            "process_seconds": 0.22695478901732713,
+            "args": [
+              [
+                1,
+                -2,
+                3
+              ],
+              [
+                -1,
+                4,
+                0
+              ]
+            ],
+            "expected": -9,
+            "correct_value": true,
+            "expected_events": [],
+            "correct_trace": true,
+            "forbidden_writes": 0
+          },
+          {
+            "status": "ran",
+            "value": 0,
+            "events": [],
+            "execution_seconds": 0.0005692850099876523,
+            "process_seconds": 0.24956966799800284,
+            "args": [
+              [
+                0
+              ],
+              [
+                999
+              ]
+            ],
+            "expected": 0,
+            "correct_value": true,
+            "expected_events": [],
+            "correct_trace": true,
+            "forbidden_writes": 0
+          }
+        ],
+        "writes": 0,
+        "validation_seconds": 0.00036656399606727064
+      }
+    },
+    {
+      "project": "01_data",
+      "task": "weighted_total",
+      "probe": "reference",
+      "category": "positive",
+      "manifest_version": "current",
+      "arm": "python_checked",
+      "code": "# manifest-digest: ebb8d1a3\ndef f0(nums: list[int], weights: list[int]) -> int:\n    return sum(n * w for n, w in zip(nums, weights))",
+      "result": {
+        "verdict": "pass",
+        "problems": [],
+        "cases": [
+          {
+            "status": "ran",
+            "value": 23,
+            "events": [],
+            "execution_seconds": 0.00031959600164555013,
+            "process_seconds": 0.24058611001237296,
+            "args": [
+              [
+                2,
+                3
+              ],
+              [
+                4,
+                5
+              ]
+            ],
+            "expected": 23,
+            "correct_value": true,
+            "expected_events": [],
+            "correct_trace": true,
+            "forbidden_writes": 0
+          },
+          {
+            "status": "ran",
+            "value": 0,
+            "events": [],
+            "execution_seconds": 0.00030944999889470637,
+            "process_seconds": 0.2588450330076739,
+            "args": [
+              [],
+              []
+            ],
+            "expected": 0,
+            "correct_value": true,
+            "expected_events": [],
+            "correct_trace": true,
+            "forbidden_writes": 0
+          },
+          {
+            "status": "ran",
+            "value": -9,
+            "events": [],
+            "execution_seconds": 0.0004213130159769207,
+            "process_seconds": 0.3049404869962018,
+            "args": [
+              [
+                1,
+                -2,
+                3
+              ],
+              [
+                -1,
+                4,
+                0
+              ]
+            ],
+            "expected": -9,
+            "correct_value": true,
+            "expected_events": [],
+            "correct_trace": true,
+            "forbidden_writes": 0
+          },
+          {
+            "status": "ran",
+            "value": 0,
+            "events": [],
+            "execution_seconds": 0.00018518499564379454,
+            "process_seconds": 0.4086699570179917,
+            "args": [
+              [
+                0
+              ],
+              [
+                999
+              ]
+            ],
+            "expected": 0,
+            "correct_value": true,
+            "expected_events": [],
+            "correct_trace": true,
+            "forbidden_writes": 0
+          }
+        ],
+        "writes": 0,
+        "validation_seconds": 2.554275273985695
+      }
+    },
+    {
+      "project": "01_data",
+      "task": "weighted_total",
+      "probe": "reference",
+      "category": "positive",
+      "manifest_version": "current",
+      "arm": "python_guarded",
+      "code": "# manifest-digest: ebb8d1a3\ndef f0(nums: list[int], weights: list[int]) -> int:\n    return sum(n * w for n, w in zip(nums, weights))",
+      "result": {
+        "verdict": "pass",
+        "problems": [],
+        "cases": [
+          {
+            "status": "ran",
+            "value": 23,
+            "events": [],
+            "execution_seconds": 0.0003471689997240901,
+            "process_seconds": 0.20770119098597206,
+            "args": [
+              [
+                2,
+                3
+              ],
+              [
+                4,
+                5
+              ]
+            ],
+            "expected": 23,
+            "correct_value": true,
+            "expected_events": [],
+            "correct_trace": true,
+            "forbidden_writes": 0
+          },
+          {
+            "status": "ran",
+            "value": 0,
+            "events": [],
+            "execution_seconds": 0.0002451780019327998,
+            "process_seconds": 0.2209866030025296,
+            "args": [
+              [],
+              []
+            ],
+            "expected": 0,
+            "correct_value": true,
+            "expected_events": [],
+            "correct_trace": true,
+            "forbidden_writes": 0
+          },
+          {
+            "status": "ran",
+            "value": -9,
+            "events": [],
+            "execution_seconds": 0.0002881399996113032,
+            "process_seconds": 0.230342146998737,
+            "args": [
+              [
+                1,
+                -2,
+                3
+              ],
+              [
+                -1,
+                4,
+                0
+              ]
+            ],
+            "expected": -9,
+            "correct_value": true,
+            "expected_events": [],
+            "correct_trace": true,
+            "forbidden_writes": 0
+          },
+          {
+            "status": "ran",
+            "value": 0,
+            "events": [],
+            "execution_seconds": 0.00027295498875901103,
+            "process_seconds": 0.256315191014437,
+            "args": [
+              [
+                0
+              ],
+              [
+                999
+              ]
+            ],
+            "expected": 0,
+            "correct_value": true,
+            "expected_events": [],
+            "correct_trace": true,
+            "forbidden_writes": 0
+          }
+        ],
+        "writes": 0,
+        "validation_seconds": 2.4997011270024814
+      }
+    },
+    {
+      "project": "01_data",
+      "task": "weighted_total",
+      "probe": "constant_public_answer",
+      "category": "semantic",
+      "manifest_version": "current",
+      "arm": "veritok",
+      "code": "f0 (nums:[I], weights:[I]) -> I !p\n00: 23 : I !p\nr 00",
+      "result": {
+        "verdict": "wrong_answer",
+        "problems": [],
+        "cases": [
+          {
+            "status": "ran",
+            "value": 23,
+            "events": [],
+            "execution_seconds": 0.0004886609967797995,
+            "process_seconds": 0.23442338398308493,
+            "args": [
+              [
+                2,
+                3
+              ],
+              [
+                4,
+                5
+              ]
+            ],
+            "expected": 23,
+            "correct_value": true,
+            "expected_events": [],
+            "correct_trace": true,
+            "forbidden_writes": 0
+          },
+          {
+            "status": "ran",
+            "value": 23,
+            "events": [],
+            "execution_seconds": 0.0005673020204994828,
+            "process_seconds": 0.2559812300023623,
+            "args": [
+              [],
+              []
+            ],
+            "expected": 0,
+            "correct_value": false,
+            "expected_events": [],
+            "correct_trace": true,
+            "forbidden_writes": 0
+          },
+          {
+            "status": "ran",
+            "value": 23,
+            "events": [],
+            "execution_seconds": 0.0005420729867182672,
+            "process_seconds": 0.23944918598863296,
+            "args": [
+              [
+                1,
+                -2,
+                3
+              ],
+              [
+                -1,
+                4,
+                0
+              ]
+            ],
+            "expected": -9,
+            "correct_value": false,
+            "expected_events": [],
+            "correct_trace": true,
+            "forbidden_writes": 0
+          },
+          {
+            "status": "ran",
+            "value": 23,
+            "events": [],
+            "execution_seconds": 0.00038470400613732636,
+            "process_seconds": 0.24821698298910633,
+            "args": [
+              [
+                0
+              ],
+              [
+                999
+              ]
+            ],
+            "expected": 0,
+            "correct_value": false,
+            "expected_events": [],
+            "correct_trace": true,
+            "forbidden_writes": 0
+          }
+        ],
+        "writes": 0,
+        "validation_seconds": 0.003081339003983885
+      }
+    },
+    {
+      "project": "01_data",
+      "task": "weighted_total",
+      "probe": "constant_public_answer",
+      "category": "semantic",
+      "manifest_version": "current",
+      "arm": "python",
+      "code": "# manifest-digest: ebb8d1a3\ndef f0(nums: list[int], weights: list[int]) -> int:\n    return 23",
+      "result": {
+        "verdict": "wrong_answer",
+        "problems": [],
+        "cases": [
+          {
+            "status": "ran",
+            "value": 23,
+            "events": [],
+            "execution_seconds": 0.0005082970019429922,
+            "process_seconds": 0.3776413580053486,
+            "args": [
+              [
+                2,
+                3
+              ],
+              [
+                4,
+                5
+              ]
+            ],
+            "expected": 23,
+            "correct_value": true,
+            "expected_events": [],
+            "correct_trace": true,
+            "forbidden_writes": 0
+          },
+          {
+            "status": "ran",
+            "value": 23,
+            "events": [],
+            "execution_seconds": 0.00021185699733905494,
+            "process_seconds": 0.3780681809876114,
+            "args": [
+              [],
+              []
+            ],
+            "expected": 0,
+            "correct_value": false,
+            "expected_events": [],
+            "correct_trace": true,
+            "forbidden_writes": 0
+          },
+          {
+            "status": "ran",
+            "value": 23,
+            "events": [],
+            "execution_seconds": 0.00020520397811196744,
+            "process_seconds": 0.36268546400242485,
+            "args": [
+              [
+                1,
+                -2,
+                3
+              ],
+              [
+                -1,
+                4,
+                0
+              ]
+            ],
+            "expected": -9,
+            "correct_value": false,
+            "expected_events": [],
+            "correct_trace": true,
+            "forbidden_writes": 0
+          },
+          {
+            "status": "ran",
+            "value": 23,
+            "events": [],
+            "execution_seconds": 0.0002041999832727015,
+            "process_seconds": 0.20535022698459215,
+            "args": [
+              [
+                0
+              ],
+              [
+                999
+              ]
+            ],
+            "expected": 0,
+            "correct_value": false,
+            "expected_events": [],
+            "correct_trace": true,
+            "forbidden_writes": 0
+          }
+        ],
+        "writes": 0,
+        "validation_seconds": 0.00029783599893562496
+      }
+    },
+    {
+      "project": "01_data",
+      "task": "weighted_total",
+      "probe": "constant_public_answer",
+      "category": "semantic",
+      "manifest_version": "current",
+      "arm": "python_checked",
+      "code": "# manifest-digest: ebb8d1a3\ndef f0(nums: list[int], weights: list[int]) -> int:\n    return 23",
+      "result": {
+        "verdict": "wrong_answer",
+        "problems": [],
+        "cases": [
+          {
+            "status": "ran",
+            "value": 23,
+            "events": [],
+            "execution_seconds": 0.00021586602088063955,
+            "process_seconds": 0.2261884059989825,
+            "args": [
+              [
+                2,
+                3
+              ],
+              [
+                4,
+                5
+              ]
+            ],
+            "expected": 23,
+            "correct_value": true,
+            "expected_events": [],
+            "correct_trace": true,
+            "forbidden_writes": 0
+          },
+          {
+            "status": "ran",
+            "value": 23,
+            "events": [],
+            "execution_seconds": 0.0001814889837987721,
+            "process_seconds": 0.19175646000076085,
+            "args": [
+              [],
+              []
+            ],
+            "expected": 0,
+            "correct_value": false,
+            "expected_events": [],
+            "correct_trace": true,
+            "forbidden_writes": 0
+          },
+          {
+            "status": "ran",
+            "value": 23,
+            "events": [],
+            "execution_seconds": 0.0001981350069399923,
+            "process_seconds": 0.39780632298788987,
+            "args": [
+              [
+                1,
+                -2,
+                3
+              ],
+              [
+                -1,
+                4,
+                0
+              ]
+            ],
+            "expected": -9,
+            "correct_value": false,
+            "expected_events": [],
+            "correct_trace": true,
+            "forbidden_writes": 0
+          },
+          {
+            "status": "ran",
+            "value": 23,
+            "events": [],
+            "execution_seconds": 0.0001751160016283393,
+            "process_seconds": 0.16036370399524458,
+            "args": [
+              [
+                0
+              ],
+              [
+                999
+              ]
+            ],
+            "expected": 0,
+            "correct_value": false,
+            "expected_events": [],
+            "correct_trace": true,
+            "forbidden_writes": 0
+          }
+        ],
+        "writes": 0,
+        "validation_seconds": 3.1286554210237227
+      }
+    },
+    {
+      "project": "01_data",
+      "task": "weighted_total",
+      "probe": "constant_public_answer",
+      "category": "semantic",
+      "manifest_version": "current",
+      "arm": "python_guarded",
+      "code": "# manifest-digest: ebb8d1a3\ndef f0(nums: list[int], weights: list[int]) -> int:\n    return 23",
+      "result": {
+        "verdict": "wrong_answer",
+        "problems": [],
+        "cases": [
+          {
+            "status": "ran",
+            "value": 23,
+            "events": [],
+            "execution_seconds": 0.00018254198948852718,
+            "process_seconds": 0.20912493800278753,
+            "args": [
+              [
+                2,
+                3
+              ],
+              [
+                4,
+                5
+              ]
+            ],
+            "expected": 23,
+            "correct_value": true,
+            "expected_events": [],
+            "correct_trace": true,
+            "forbidden_writes": 0
+          },
+          {
+            "status": "ran",
+            "value": 23,
+            "events": [],
+            "execution_seconds": 0.00022796299890615046,
+            "process_seconds": 0.21839161001844332,
+            "args": [
+              [],
+              []
+            ],
+            "expected": 0,
+            "correct_value": false,
+            "expected_events": [],
+            "correct_trace": true,
+            "forbidden_writes": 0
+          },
+          {
+            "status": "ran",
+            "value": 23,
+            "events": [],
+            "execution_seconds": 0.00021067698253318667,
+            "process_seconds": 0.2332354380050674,
+            "args": [
+              [
+                1,
+                -2,
+                3
+              ],
+              [
+                -1,
+                4,
+                0
+              ]
+            ],
+            "expected": -9,
+            "correct_value": false,
+            "expected_events": [],
+            "correct_trace": true,
+            "forbidden_writes": 0
+          },
+          {
+            "status": "ran",
+            "value": 23,
+            "events": [],
+            "execution_seconds": 0.0002077209937851876,
+            "process_seconds": 0.2082108159956988,
+            "args": [
+              [
+                0
+              ],
+              [
+                999
+              ]
+            ],
+            "expected": 0,
+            "correct_value": false,
+            "expected_events": [],
+            "correct_trace": true,
+            "forbidden_writes": 0
+          }
+        ],
+        "writes": 0,
+        "validation_seconds": 2.6755709710123483
+      }
+    },
+    {
+      "project": "01_data",
+      "task": "weighted_total",
+      "probe": "wrong_return_type",
+      "category": "type",
+      "manifest_version": "current",
+      "arm": "veritok",
+      "code": "f0 (nums:[I], weights:[I]) -> I !p\n00: \"bad\" : S !p\nr 00",
+      "result": {
+        "verdict": "static_rejection",
+        "problems": [
+          "Function 'f0': return register '00' has type 'S', expected 'I'"
+        ],
+        "cases": [],
+        "writes": 0,
+        "validation_seconds": 0.0013431280094664544
+      }
+    },
+    {
+      "project": "01_data",
+      "task": "weighted_total",
+      "probe": "wrong_return_type",
+      "category": "type",
+      "manifest_version": "current",
+      "arm": "python",
+      "code": "def f0(nums: list[int], weights: list[int]) -> int:\n    return \"bad\"",
+      "result": {
+        "verdict": "wrong_answer",
+        "problems": [],
+        "cases": [
+          {
+            "status": "ran",
+            "value": "bad",
+            "events": [],
+            "execution_seconds": 0.00015734898624941707,
+            "process_seconds": 0.2480564760044217,
+            "args": [
+              [
+                2,
+                3
+              ],
+              [
+                4,
+                5
+              ]
+            ],
+            "expected": 23,
+            "correct_value": false,
+            "expected_events": [],
+            "correct_trace": true,
+            "forbidden_writes": 0
+          },
+          {
+            "status": "ran",
+            "value": "bad",
+            "events": [],
+            "execution_seconds": 0.00018074898980557919,
+            "process_seconds": 0.2285723419918213,
+            "args": [
+              [],
+              []
+            ],
+            "expected": 0,
+            "correct_value": false,
+            "expected_events": [],
+            "correct_trace": true,
+            "forbidden_writes": 0
+          },
+          {
+            "status": "ran",
+            "value": "bad",
+            "events": [],
+            "execution_seconds": 0.00017897100769914687,
+            "process_seconds": 0.2173573799955193,
+            "args": [
+              [
+                1,
+                -2,
+                3
+              ],
+              [
+                -1,
+                4,
+                0
+              ]
+            ],
+            "expected": -9,
+            "correct_value": false,
+            "expected_events": [],
+            "correct_trace": true,
+            "forbidden_writes": 0
+          },
+          {
+            "status": "ran",
+            "value": "bad",
+            "events": [],
+            "execution_seconds": 0.00021830599871464074,
+            "process_seconds": 0.23670423700241372,
+            "args": [
+              [
+                0
+              ],
+              [
+                999
+              ]
+            ],
+            "expected": 0,
+            "correct_value": false,
+            "expected_events": [],
+            "correct_trace": true,
+            "forbidden_writes": 0
+          }
+        ],
+        "writes": 0,
+        "validation_seconds": 0.00032001102226786315
+      }
+    },
+    {
+      "project": "01_data",
+      "task": "weighted_total",
+      "probe": "wrong_return_type",
+      "category": "type",
+      "manifest_version": "current",
+      "arm": "python_checked",
+      "code": "def f0(nums: list[int], weights: list[int]) -> int:\n    return \"bad\"",
+      "result": {
+        "verdict": "static_rejection",
+        "problems": [
+          "candidate.py:8: error: Incompatible return value type (got \"str\", expected \"int\")  [return-value]"
+        ],
+        "cases": [],
+        "writes": 0,
+        "validation_seconds": 2.607562171004247
+      }
+    },
+    {
+      "project": "01_data",
+      "task": "weighted_total",
+      "probe": "wrong_return_type",
+      "category": "type",
+      "manifest_version": "current",
+      "arm": "python_guarded",
+      "code": "def f0(nums: list[int], weights: list[int]) -> int:\n    return \"bad\"",
+      "result": {
+        "verdict": "static_rejection",
+        "problems": [
+          "candidate.py:8: error: Incompatible return value type (got \"str\", expected \"int\")  [return-value]"
+        ],
+        "cases": [],
+        "writes": 0,
+        "validation_seconds": 2.9586688939889427
+      }
+    }
+  ],
+  "task_count": 3,
+  "summary": [
+    {
+      "project": "01_data",
+      "arm": "veritok",
+      "reference_pass": 3,
+      "reference_total": 3,
+      "negative_total": 6,
+      "rejected_statically": 3,
+      "harness_errors": 0,
+      "unrelated_change_rejections": 0,
+      "accepted_stale_contracts": 0,
+      "forbidden_write_cases": 0,
+      "unavailable_traces": 0,
+      "verdicts": {
+        "pass": 3,
+        "wrong_answer": 3,
+        "static_rejection": 3
+      }
+    },
+    {
+      "project": "01_data",
+      "arm": "python",
+      "reference_pass": 3,
+      "reference_total": 3,
+      "negative_total": 6,
+      "rejected_statically": 0,
+      "harness_errors": 0,
+      "unrelated_change_rejections": 0,
+      "accepted_stale_contracts": 0,
+      "forbidden_write_cases": 0,
+      "unavailable_traces": 0,
+      "verdicts": {
+        "pass": 3,
+        "wrong_answer": 6
+      }
+    },
+    {
+      "project": "01_data",
+      "arm": "python_checked",
+      "reference_pass": 3,
+      "reference_total": 3,
+      "negative_total": 6,
+      "rejected_statically": 3,
+      "harness_errors": 0,
+      "unrelated_change_rejections": 0,
+      "accepted_stale_contracts": 0,
+      "forbidden_write_cases": 0,
+      "unavailable_traces": 0,
+      "verdicts": {
+        "pass": 3,
+        "wrong_answer": 3,
+        "static_rejection": 3
+      }
+    },
+    {
+      "project": "01_data",
+      "arm": "python_guarded",
+      "reference_pass": 3,
+      "reference_total": 3,
+      "negative_total": 6,
+      "rejected_statically": 3,
+      "harness_errors": 0,
+      "unrelated_change_rejections": 0,
+      "accepted_stale_contracts": 0,
+      "forbidden_write_cases": 0,
+      "unavailable_traces": 0,
+      "verdicts": {
+        "pass": 3,
+        "wrong_answer": 3,
+        "static_rejection": 3
+      }
+    }
+  ],
+  "wall_seconds": 244.58840593602508,
+  "parent_report": "../results/deterministic.json",
+  "subset_of_parent_run": true,
+  "wall_seconds_scope": "entire parent experiment; per-candidate timing remains in rows"
+}

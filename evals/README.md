@@ -6,17 +6,17 @@ This directory holds the experiment that answers the question VeriTok's design i
 
 20 tasks ([`tasks.py`](./tasks.py)), 53 hidden test cases. Each task is pure, self-contained and expressible with the same amount of work in both languages: filtering and aggregating records, integer versus float division, optional dict fields, string assembly.
 
-Two arms, same model, same tasks, same repair budget, temperature 0 and a fixed seed:
+Two arms, same model, same tasks, same repair budget, temperature 0 (the Ollama backend also requests a fixed seed):
 
 | | VeriTok arm | Python arm |
 | --- | --- | --- |
 | Prompt | the compact system prompt plus one worked example | an equally detailed prompt plus one worked example |
-| Validation | `interp.diagnose(code)` — no input needed | none available before execution |
+| Validation | `interp.diagnose(code)` — no input needed | not enabled in this baseline |
 | Execution | the VeriTok VM, with step and time budgets | a subprocess with `-I` and a 10 s timeout |
 | Repair feedback | every static problem at once, with carets and hints | the traceback, or that the result was wrong |
 | Never revealed | the expected values | the expected values |
 
-The asymmetry in the "Validation" row is the thesis under test, not a rigging of the experiment: a VeriTok program can be rejected without being run and without any input, while a Python function can only be criticised by executing it. The Python arm therefore gets exactly what a developer gets — it broke, and how — and never the expected value.
+This compares VeriTok with execution-only Python. Python static checkers can also reject programs before execution; this harness does not yet include that stronger baseline. Results cannot establish superiority over Python with static analysis.
 
 ## What is reported
 
@@ -51,7 +51,7 @@ A pilot on a few tasks, to check the plumbing before committing hours of compute
 python3 evals/run_eval.py --model qwen3.5:latest --tasks sum_positive,qty_total,average_floor --budget 2
 ```
 
-Each run writes a JSON report to [`results/`](./results) containing every generation, so a result can be audited rather than taken on trust.
+Each run writes a JSON report to [`results/`](./results) containing every generation, its prompt history, token count and latency, so a result can be audited rather than taken on trust.
 
 ## Cost, and why that shapes the result
 

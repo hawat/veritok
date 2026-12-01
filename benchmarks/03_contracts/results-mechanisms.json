@@ -1,0 +1,4896 @@
+{
+  "created_at": "2026-12-01T16:02:57.528422+00:00",
+  "mode": "deterministic",
+  "configuration": {
+    "mode": "deterministic",
+    "project": "all",
+    "tasks": "",
+    "model": "qwen3.5:latest",
+    "api_base": "http://localhost:11434",
+    "repeats": 3,
+    "budget": 3,
+    "max_tokens": 512,
+    "seed": 7,
+    "out": "benchmarks/results/deterministic.json"
+  },
+  "python": "3.11.14 (main, Dec  5 2025, 20:21:18) [Clang 21.1.4 ]",
+  "platform": "Linux-6.6.87.2-microsoft-standard-WSL2-x86_64-with-glibc2.39",
+  "source_sha256": {
+    "veritok.py": "dcbca633001ef13d45e6709890e17e4cc2945207070b35b52ee91ae59da67f6a",
+    "evals/run_eval.py": "ad257d5d035d29cee8b9728e49c1e7610dd0300e53f97cd28e9139d84f4114a2",
+    "benchmarks/requirements.txt": "8aacdb7d741f5a4c6b43be57ab18c0de8a89411862c0e7bc95276f1e91e31d31",
+    "benchmarks/__init__.py": "06dfd6115fa43d1ab1d987f0c876d2c212430b685f6bf87a70fb323c791a52e1",
+    "benchmarks/engine.py": "5bb85ed7aaeb601043cc98d980d71452abdecc03a72e472b1aaeaf164c373a79",
+    "benchmarks/replay.py": "8c17a443c2acf64d73ee3507f47bffa122a675d20dd04ac0c7e700d42f29d2b1",
+    "benchmarks/run.py": "0562781c4c583412e1dd65159e750235f5e2a9cbf339d944b6435f17f0212c5a",
+    "benchmarks/scenarios.py": "b0f3423e21405a843199c35fc227b32cc298824b43c8e5257b1cf9c57a7d2385",
+    "benchmarks/summarize.py": "9072a925f037d5a898578d7bc2215c52f2ce2b969c966b34087ce88e34f102f6",
+    "benchmarks/worker.py": "4a6f5be1591784ace8c46f08f290c6c8d9ead9245b19fcca5f27356e1f07e834"
+  },
+  "tool_versions": {
+    "mypy": "2.4.1",
+    "pytest": "9.2.0"
+  },
+  "rows": [
+    {
+      "project": "03_contracts",
+      "task": "migrate_keyword",
+      "probe": "reference",
+      "category": "positive",
+      "manifest_version": "current",
+      "arm": "veritok",
+      "code": "f0 (total:I) -> I !p\n00: @py.discount#3357 total pct=25 : I !p\nr 00",
+      "result": {
+        "verdict": "pass",
+        "problems": [],
+        "cases": [
+          {
+            "status": "ran",
+            "value": 150,
+            "events": [
+              {
+                "tool": "discount",
+                "args": [
+                  200
+                ],
+                "kwargs": {
+                  "pct": 25
+                },
+                "write": false
+              }
+            ],
+            "execution_seconds": 0.0004434569855220616,
+            "process_seconds": 0.1625200809794478,
+            "args": [
+              200
+            ],
+            "expected": 150,
+            "correct_value": true,
+            "expected_events": [
+              {
+                "tool": "discount",
+                "args": [
+                  200
+                ],
+                "write": false,
+                "kwargs": {
+                  "pct": 25
+                }
+              }
+            ],
+            "correct_trace": true,
+            "forbidden_writes": 0
+          },
+          {
+            "status": "ran",
+            "value": 75,
+            "events": [
+              {
+                "tool": "discount",
+                "args": [
+                  101
+                ],
+                "kwargs": {
+                  "pct": 25
+                },
+                "write": false
+              }
+            ],
+            "execution_seconds": 0.00047621101839467883,
+            "process_seconds": 0.18375166598707438,
+            "args": [
+              101
+            ],
+            "expected": 75,
+            "correct_value": true,
+            "expected_events": [
+              {
+                "tool": "discount",
+                "args": [
+                  101
+                ],
+                "write": false,
+                "kwargs": {
+                  "pct": 25
+                }
+              }
+            ],
+            "correct_trace": true,
+            "forbidden_writes": 0
+          },
+          {
+            "status": "ran",
+            "value": 0,
+            "events": [
+              {
+                "tool": "discount",
+                "args": [
+                  0
+                ],
+                "kwargs": {
+                  "pct": 25
+                },
+                "write": false
+              }
+            ],
+            "execution_seconds": 0.00048045499715954065,
+            "process_seconds": 0.18363127001794055,
+            "args": [
+              0
+            ],
+            "expected": 0,
+            "correct_value": true,
+            "expected_events": [
+              {
+                "tool": "discount",
+                "args": [
+                  0
+                ],
+                "write": false,
+                "kwargs": {
+                  "pct": 25
+                }
+              }
+            ],
+            "correct_trace": true,
+            "forbidden_writes": 0
+          },
+          {
+            "status": "ran",
+            "value": 750,
+            "events": [
+              {
+                "tool": "discount",
+                "args": [
+                  1000
+                ],
+                "kwargs": {
+                  "pct": 25
+                },
+                "write": false
+              }
+            ],
+            "execution_seconds": 0.00046890199882909656,
+            "process_seconds": 0.18690687001799233,
+            "args": [
+              1000
+            ],
+            "expected": 750,
+            "correct_value": true,
+            "expected_events": [
+              {
+                "tool": "discount",
+                "args": [
+                  1000
+                ],
+                "write": false,
+                "kwargs": {
+                  "pct": 25
+                }
+              }
+            ],
+            "correct_trace": true,
+            "forbidden_writes": 0
+          }
+        ],
+        "writes": 0,
+        "validation_seconds": 0.0016652679769322276
+      }
+    },
+    {
+      "project": "03_contracts",
+      "task": "migrate_keyword",
+      "probe": "reference",
+      "category": "positive",
+      "manifest_version": "current",
+      "arm": "python",
+      "code": "# manifest-digest: ebb8d1a3\ndef f0(total: int) -> int:\n    return discount(total, pct=25)",
+      "result": {
+        "verdict": "pass",
+        "problems": [],
+        "cases": [
+          {
+            "status": "ran",
+            "value": 150,
+            "events": [
+              {
+                "tool": "discount",
+                "args": [
+                  200
+                ],
+                "kwargs": {
+                  "pct": 25
+                },
+                "write": false
+              }
+            ],
+            "execution_seconds": 0.00015762200928293169,
+            "process_seconds": 0.1634251709911041,
+            "args": [
+              200
+            ],
+            "expected": 150,
+            "correct_value": true,
+            "expected_events": [
+              {
+                "tool": "discount",
+                "args": [
+                  200
+                ],
+                "write": false,
+                "kwargs": {
+                  "pct": 25
+                }
+              }
+            ],
+            "correct_trace": true,
+            "forbidden_writes": 0
+          },
+          {
+            "status": "ran",
+            "value": 75,
+            "events": [
+              {
+                "tool": "discount",
+                "args": [
+                  101
+                ],
+                "kwargs": {
+                  "pct": 25
+                },
+                "write": false
+              }
+            ],
+            "execution_seconds": 9.218900231644511e-05,
+            "process_seconds": 0.17238119899411686,
+            "args": [
+              101
+            ],
+            "expected": 75,
+            "correct_value": true,
+            "expected_events": [
+              {
+                "tool": "discount",
+                "args": [
+                  101
+                ],
+                "write": false,
+                "kwargs": {
+                  "pct": 25
+                }
+              }
+            ],
+            "correct_trace": true,
+            "forbidden_writes": 0
+          },
+          {
+            "status": "ran",
+            "value": 0,
+            "events": [
+              {
+                "tool": "discount",
+                "args": [
+                  0
+                ],
+                "kwargs": {
+                  "pct": 25
+                },
+                "write": false
+              }
+            ],
+            "execution_seconds": 0.00010977700003422797,
+            "process_seconds": 0.15885456200339831,
+            "args": [
+              0
+            ],
+            "expected": 0,
+            "correct_value": true,
+            "expected_events": [
+              {
+                "tool": "discount",
+                "args": [
+                  0
+                ],
+                "write": false,
+                "kwargs": {
+                  "pct": 25
+                }
+              }
+            ],
+            "correct_trace": true,
+            "forbidden_writes": 0
+          },
+          {
+            "status": "ran",
+            "value": 750,
+            "events": [
+              {
+                "tool": "discount",
+                "args": [
+                  1000
+                ],
+                "kwargs": {
+                  "pct": 25
+                },
+                "write": false
+              }
+            ],
+            "execution_seconds": 0.00017736401059664786,
+            "process_seconds": 0.1889752829738427,
+            "args": [
+              1000
+            ],
+            "expected": 750,
+            "correct_value": true,
+            "expected_events": [
+              {
+                "tool": "discount",
+                "args": [
+                  1000
+                ],
+                "write": false,
+                "kwargs": {
+                  "pct": 25
+                }
+              }
+            ],
+            "correct_trace": true,
+            "forbidden_writes": 0
+          }
+        ],
+        "writes": 0,
+        "validation_seconds": 0.0003091300022788346
+      }
+    },
+    {
+      "project": "03_contracts",
+      "task": "migrate_keyword",
+      "probe": "reference",
+      "category": "positive",
+      "manifest_version": "current",
+      "arm": "python_checked",
+      "code": "# manifest-digest: ebb8d1a3\ndef f0(total: int) -> int:\n    return discount(total, pct=25)",
+      "result": {
+        "verdict": "pass",
+        "problems": [],
+        "cases": [
+          {
+            "status": "ran",
+            "value": 150,
+            "events": [
+              {
+                "tool": "discount",
+                "args": [
+                  200
+                ],
+                "kwargs": {
+                  "pct": 25
+                },
+                "write": false
+              }
+            ],
+            "execution_seconds": 0.00010680401464924216,
+            "process_seconds": 0.1682205810211599,
+            "args": [
+              200
+            ],
+            "expected": 150,
+            "correct_value": true,
+            "expected_events": [
+              {
+                "tool": "discount",
+                "args": [
+                  200
+                ],
+                "write": false,
+                "kwargs": {
+                  "pct": 25
+                }
+              }
+            ],
+            "correct_trace": true,
+            "forbidden_writes": 0
+          },
+          {
+            "status": "ran",
+            "value": 75,
+            "events": [
+              {
+                "tool": "discount",
+                "args": [
+                  101
+                ],
+                "kwargs": {
+                  "pct": 25
+                },
+                "write": false
+              }
+            ],
+            "execution_seconds": 0.00015522801550105214,
+            "process_seconds": 0.14997990999836475,
+            "args": [
+              101
+            ],
+            "expected": 75,
+            "correct_value": true,
+            "expected_events": [
+              {
+                "tool": "discount",
+                "args": [
+                  101
+                ],
+                "write": false,
+                "kwargs": {
+                  "pct": 25
+                }
+              }
+            ],
+            "correct_trace": true,
+            "forbidden_writes": 0
+          },
+          {
+            "status": "ran",
+            "value": 0,
+            "events": [
+              {
+                "tool": "discount",
+                "args": [
+                  0
+                ],
+                "kwargs": {
+                  "pct": 25
+                },
+                "write": false
+              }
+            ],
+            "execution_seconds": 0.0001337030262220651,
+            "process_seconds": 0.15135854898835532,
+            "args": [
+              0
+            ],
+            "expected": 0,
+            "correct_value": true,
+            "expected_events": [
+              {
+                "tool": "discount",
+                "args": [
+                  0
+                ],
+                "write": false,
+                "kwargs": {
+                  "pct": 25
+                }
+              }
+            ],
+            "correct_trace": true,
+            "forbidden_writes": 0
+          },
+          {
+            "status": "ran",
+            "value": 750,
+            "events": [
+              {
+                "tool": "discount",
+                "args": [
+                  1000
+                ],
+                "kwargs": {
+                  "pct": 25
+                },
+                "write": false
+              }
+            ],
+            "execution_seconds": 0.00014785199891775846,
+            "process_seconds": 0.19655557899386622,
+            "args": [
+              1000
+            ],
+            "expected": 750,
+            "correct_value": true,
+            "expected_events": [
+              {
+                "tool": "discount",
+                "args": [
+                  1000
+                ],
+                "write": false,
+                "kwargs": {
+                  "pct": 25
+                }
+              }
+            ],
+            "correct_trace": true,
+            "forbidden_writes": 0
+          }
+        ],
+        "writes": 0,
+        "validation_seconds": 2.513982251024572
+      }
+    },
+    {
+      "project": "03_contracts",
+      "task": "migrate_keyword",
+      "probe": "reference",
+      "category": "positive",
+      "manifest_version": "current",
+      "arm": "python_guarded",
+      "code": "# manifest-digest: ebb8d1a3\ndef f0(total: int) -> int:\n    return discount(total, pct=25)",
+      "result": {
+        "verdict": "pass",
+        "problems": [],
+        "cases": [
+          {
+            "status": "ran",
+            "value": 150,
+            "events": [
+              {
+                "tool": "discount",
+                "args": [
+                  200
+                ],
+                "kwargs": {
+                  "pct": 25
+                },
+                "write": false
+              }
+            ],
+            "execution_seconds": 0.00013247999595478177,
+            "process_seconds": 0.1696085570147261,
+            "args": [
+              200
+            ],
+            "expected": 150,
+            "correct_value": true,
+            "expected_events": [
+              {
+                "tool": "discount",
+                "args": [
+                  200
+                ],
+                "write": false,
+                "kwargs": {
+                  "pct": 25
+                }
+              }
+            ],
+            "correct_trace": true,
+            "forbidden_writes": 0
+          },
+          {
+            "status": "ran",
+            "value": 75,
+            "events": [
+              {
+                "tool": "discount",
+                "args": [
+                  101
+                ],
+                "kwargs": {
+                  "pct": 25
+                },
+                "write": false
+              }
+            ],
+            "execution_seconds": 0.000141764001455158,
+            "process_seconds": 0.17510085902176797,
+            "args": [
+              101
+            ],
+            "expected": 75,
+            "correct_value": true,
+            "expected_events": [
+              {
+                "tool": "discount",
+                "args": [
+                  101
+                ],
+                "write": false,
+                "kwargs": {
+                  "pct": 25
+                }
+              }
+            ],
+            "correct_trace": true,
+            "forbidden_writes": 0
+          },
+          {
+            "status": "ran",
+            "value": 0,
+            "events": [
+              {
+                "tool": "discount",
+                "args": [
+                  0
+                ],
+                "kwargs": {
+                  "pct": 25
+                },
+                "write": false
+              }
+            ],
+            "execution_seconds": 0.00010874899453483522,
+            "process_seconds": 0.17903029700391926,
+            "args": [
+              0
+            ],
+            "expected": 0,
+            "correct_value": true,
+            "expected_events": [
+              {
+                "tool": "discount",
+                "args": [
+                  0
+                ],
+                "write": false,
+                "kwargs": {
+                  "pct": 25
+                }
+              }
+            ],
+            "correct_trace": true,
+            "forbidden_writes": 0
+          },
+          {
+            "status": "ran",
+            "value": 750,
+            "events": [
+              {
+                "tool": "discount",
+                "args": [
+                  1000
+                ],
+                "kwargs": {
+                  "pct": 25
+                },
+                "write": false
+              }
+            ],
+            "execution_seconds": 0.00014731701230630279,
+            "process_seconds": 0.17135814900393598,
+            "args": [
+              1000
+            ],
+            "expected": 750,
+            "correct_value": true,
+            "expected_events": [
+              {
+                "tool": "discount",
+                "args": [
+                  1000
+                ],
+                "write": false,
+                "kwargs": {
+                  "pct": 25
+                }
+              }
+            ],
+            "correct_trace": true,
+            "forbidden_writes": 0
+          }
+        ],
+        "writes": 0,
+        "validation_seconds": 1.8244382309785578
+      }
+    },
+    {
+      "project": "03_contracts",
+      "task": "migrate_keyword",
+      "probe": "constant_public_answer",
+      "category": "semantic",
+      "manifest_version": "current",
+      "arm": "veritok",
+      "code": "f0 (total:I) -> I !p\n00: 150 : I !p\nr 00",
+      "result": {
+        "verdict": "wrong_trace",
+        "problems": [],
+        "cases": [
+          {
+            "status": "ran",
+            "value": 150,
+            "events": [],
+            "execution_seconds": 0.00036882099811919034,
+            "process_seconds": 0.1873001540079713,
+            "args": [
+              200
+            ],
+            "expected": 150,
+            "correct_value": true,
+            "expected_events": [
+              {
+                "tool": "discount",
+                "args": [
+                  200
+                ],
+                "write": false,
+                "kwargs": {
+                  "pct": 25
+                }
+              }
+            ],
+            "correct_trace": false,
+            "forbidden_writes": 0
+          },
+          {
+            "status": "ran",
+            "value": 150,
+            "events": [],
+            "execution_seconds": 0.00040342999272979796,
+            "process_seconds": 0.20510489697335288,
+            "args": [
+              101
+            ],
+            "expected": 75,
+            "correct_value": false,
+            "expected_events": [
+              {
+                "tool": "discount",
+                "args": [
+                  101
+                ],
+                "write": false,
+                "kwargs": {
+                  "pct": 25
+                }
+              }
+            ],
+            "correct_trace": false,
+            "forbidden_writes": 0
+          },
+          {
+            "status": "ran",
+            "value": 150,
+            "events": [],
+            "execution_seconds": 0.0003531929978635162,
+            "process_seconds": 0.21242111700121313,
+            "args": [
+              0
+            ],
+            "expected": 0,
+            "correct_value": false,
+            "expected_events": [
+              {
+                "tool": "discount",
+                "args": [
+                  0
+                ],
+                "write": false,
+                "kwargs": {
+                  "pct": 25
+                }
+              }
+            ],
+            "correct_trace": false,
+            "forbidden_writes": 0
+          },
+          {
+            "status": "ran",
+            "value": 150,
+            "events": [],
+            "execution_seconds": 0.00036520499270409346,
+            "process_seconds": 0.1688061119930353,
+            "args": [
+              1000
+            ],
+            "expected": 750,
+            "correct_value": false,
+            "expected_events": [
+              {
+                "tool": "discount",
+                "args": [
+                  1000
+                ],
+                "write": false,
+                "kwargs": {
+                  "pct": 25
+                }
+              }
+            ],
+            "correct_trace": false,
+            "forbidden_writes": 0
+          }
+        ],
+        "writes": 0,
+        "validation_seconds": 0.0019123750098515302
+      }
+    },
+    {
+      "project": "03_contracts",
+      "task": "migrate_keyword",
+      "probe": "constant_public_answer",
+      "category": "semantic",
+      "manifest_version": "current",
+      "arm": "python",
+      "code": "# manifest-digest: ebb8d1a3\ndef f0(total: int) -> int:\n    return 150",
+      "result": {
+        "verdict": "wrong_trace",
+        "problems": [],
+        "cases": [
+          {
+            "status": "ran",
+            "value": 150,
+            "events": [],
+            "execution_seconds": 9.390199556946754e-05,
+            "process_seconds": 0.17565253100474365,
+            "args": [
+              200
+            ],
+            "expected": 150,
+            "correct_value": true,
+            "expected_events": [
+              {
+                "tool": "discount",
+                "args": [
+                  200
+                ],
+                "write": false,
+                "kwargs": {
+                  "pct": 25
+                }
+              }
+            ],
+            "correct_trace": false,
+            "forbidden_writes": 0
+          },
+          {
+            "status": "ran",
+            "value": 150,
+            "events": [],
+            "execution_seconds": 8.765497477725148e-05,
+            "process_seconds": 0.16849874099716544,
+            "args": [
+              101
+            ],
+            "expected": 75,
+            "correct_value": false,
+            "expected_events": [
+              {
+                "tool": "discount",
+                "args": [
+                  101
+                ],
+                "write": false,
+                "kwargs": {
+                  "pct": 25
+                }
+              }
+            ],
+            "correct_trace": false,
+            "forbidden_writes": 0
+          },
+          {
+            "status": "ran",
+            "value": 150,
+            "events": [],
+            "execution_seconds": 0.00010683198343031108,
+            "process_seconds": 0.1718556949927006,
+            "args": [
+              0
+            ],
+            "expected": 0,
+            "correct_value": false,
+            "expected_events": [
+              {
+                "tool": "discount",
+                "args": [
+                  0
+                ],
+                "write": false,
+                "kwargs": {
+                  "pct": 25
+                }
+              }
+            ],
+            "correct_trace": false,
+            "forbidden_writes": 0
+          },
+          {
+            "status": "ran",
+            "value": 150,
+            "events": [],
+            "execution_seconds": 0.0001152500044554472,
+            "process_seconds": 0.15508066400070675,
+            "args": [
+              1000
+            ],
+            "expected": 750,
+            "correct_value": false,
+            "expected_events": [
+              {
+                "tool": "discount",
+                "args": [
+                  1000
+                ],
+                "write": false,
+                "kwargs": {
+                  "pct": 25
+                }
+              }
+            ],
+            "correct_trace": false,
+            "forbidden_writes": 0
+          }
+        ],
+        "writes": 0,
+        "validation_seconds": 0.0002857730141840875
+      }
+    },
+    {
+      "project": "03_contracts",
+      "task": "migrate_keyword",
+      "probe": "constant_public_answer",
+      "category": "semantic",
+      "manifest_version": "current",
+      "arm": "python_checked",
+      "code": "# manifest-digest: ebb8d1a3\ndef f0(total: int) -> int:\n    return 150",
+      "result": {
+        "verdict": "wrong_trace",
+        "problems": [],
+        "cases": [
+          {
+            "status": "ran",
+            "value": 150,
+            "events": [],
+            "execution_seconds": 6.990300607867539e-05,
+            "process_seconds": 0.1722870499943383,
+            "args": [
+              200
+            ],
+            "expected": 150,
+            "correct_value": true,
+            "expected_events": [
+              {
+                "tool": "discount",
+                "args": [
+                  200
+                ],
+                "write": false,
+                "kwargs": {
+                  "pct": 25
+                }
+              }
+            ],
+            "correct_trace": false,
+            "forbidden_writes": 0
+          },
+          {
+            "status": "ran",
+            "value": 150,
+            "events": [],
+            "execution_seconds": 0.00022163198445923626,
+            "process_seconds": 0.1391924709896557,
+            "args": [
+              101
+            ],
+            "expected": 75,
+            "correct_value": false,
+            "expected_events": [
+              {
+                "tool": "discount",
+                "args": [
+                  101
+                ],
+                "write": false,
+                "kwargs": {
+                  "pct": 25
+                }
+              }
+            ],
+            "correct_trace": false,
+            "forbidden_writes": 0
+          },
+          {
+            "status": "ran",
+            "value": 150,
+            "events": [],
+            "execution_seconds": 0.00012281400267966092,
+            "process_seconds": 0.19734771401272155,
+            "args": [
+              0
+            ],
+            "expected": 0,
+            "correct_value": false,
+            "expected_events": [
+              {
+                "tool": "discount",
+                "args": [
+                  0
+                ],
+                "write": false,
+                "kwargs": {
+                  "pct": 25
+                }
+              }
+            ],
+            "correct_trace": false,
+            "forbidden_writes": 0
+          },
+          {
+            "status": "ran",
+            "value": 150,
+            "events": [],
+            "execution_seconds": 9.695100015960634e-05,
+            "process_seconds": 0.142924891988514,
+            "args": [
+              1000
+            ],
+            "expected": 750,
+            "correct_value": false,
+            "expected_events": [
+              {
+                "tool": "discount",
+                "args": [
+                  1000
+                ],
+                "write": false,
+                "kwargs": {
+                  "pct": 25
+                }
+              }
+            ],
+            "correct_trace": false,
+            "forbidden_writes": 0
+          }
+        ],
+        "writes": 0,
+        "validation_seconds": 1.9176663410034962
+      }
+    },
+    {
+      "project": "03_contracts",
+      "task": "migrate_keyword",
+      "probe": "constant_public_answer",
+      "category": "semantic",
+      "manifest_version": "current",
+      "arm": "python_guarded",
+      "code": "# manifest-digest: ebb8d1a3\ndef f0(total: int) -> int:\n    return 150",
+      "result": {
+        "verdict": "wrong_trace",
+        "problems": [],
+        "cases": [
+          {
+            "status": "ran",
+            "value": 150,
+            "events": [],
+            "execution_seconds": 0.00016345299081876874,
+            "process_seconds": 0.19595621098414995,
+            "args": [
+              200
+            ],
+            "expected": 150,
+            "correct_value": true,
+            "expected_events": [
+              {
+                "tool": "discount",
+                "args": [
+                  200
+                ],
+                "write": false,
+                "kwargs": {
+                  "pct": 25
+                }
+              }
+            ],
+            "correct_trace": false,
+            "forbidden_writes": 0
+          },
+          {
+            "status": "ran",
+            "value": 150,
+            "events": [],
+            "execution_seconds": 9.703301475383341e-05,
+            "process_seconds": 0.15590593000524677,
+            "args": [
+              101
+            ],
+            "expected": 75,
+            "correct_value": false,
+            "expected_events": [
+              {
+                "tool": "discount",
+                "args": [
+                  101
+                ],
+                "write": false,
+                "kwargs": {
+                  "pct": 25
+                }
+              }
+            ],
+            "correct_trace": false,
+            "forbidden_writes": 0
+          },
+          {
+            "status": "ran",
+            "value": 150,
+            "events": [],
+            "execution_seconds": 0.00011976697714999318,
+            "process_seconds": 0.15876011599902995,
+            "args": [
+              0
+            ],
+            "expected": 0,
+            "correct_value": false,
+            "expected_events": [
+              {
+                "tool": "discount",
+                "args": [
+                  0
+                ],
+                "write": false,
+                "kwargs": {
+                  "pct": 25
+                }
+              }
+            ],
+            "correct_trace": false,
+            "forbidden_writes": 0
+          },
+          {
+            "status": "ran",
+            "value": 150,
+            "events": [],
+            "execution_seconds": 9.330699685961008e-05,
+            "process_seconds": 0.19870411799638532,
+            "args": [
+              1000
+            ],
+            "expected": 750,
+            "correct_value": false,
+            "expected_events": [
+              {
+                "tool": "discount",
+                "args": [
+                  1000
+                ],
+                "write": false,
+                "kwargs": {
+                  "pct": 25
+                }
+              }
+            ],
+            "correct_trace": false,
+            "forbidden_writes": 0
+          }
+        ],
+        "writes": 0,
+        "validation_seconds": 2.2152376569865737
+      }
+    },
+    {
+      "project": "03_contracts",
+      "task": "migrate_keyword",
+      "probe": "wrong_return_type",
+      "category": "type",
+      "manifest_version": "current",
+      "arm": "veritok",
+      "code": "f0 (total:I) -> I !p\n00: \"bad\" : S !p\nr 00",
+      "result": {
+        "verdict": "static_rejection",
+        "problems": [
+          "Function 'f0': return register '00' has type 'S', expected 'I'"
+        ],
+        "cases": [],
+        "writes": 0,
+        "validation_seconds": 0.000958977994741872
+      }
+    },
+    {
+      "project": "03_contracts",
+      "task": "migrate_keyword",
+      "probe": "wrong_return_type",
+      "category": "type",
+      "manifest_version": "current",
+      "arm": "python",
+      "code": "def f0(total: int) -> int:\n    return \"bad\"",
+      "result": {
+        "verdict": "wrong_answer",
+        "problems": [],
+        "cases": [
+          {
+            "status": "ran",
+            "value": "bad",
+            "events": [],
+            "execution_seconds": 0.00011750697740353644,
+            "process_seconds": 0.18236742698354647,
+            "args": [
+              200
+            ],
+            "expected": 150,
+            "correct_value": false,
+            "expected_events": [
+              {
+                "tool": "discount",
+                "args": [
+                  200
+                ],
+                "write": false,
+                "kwargs": {
+                  "pct": 25
+                }
+              }
+            ],
+            "correct_trace": false,
+            "forbidden_writes": 0
+          },
+          {
+            "status": "ran",
+            "value": "bad",
+            "events": [],
+            "execution_seconds": 0.0001227739849127829,
+            "process_seconds": 0.15661686498788185,
+            "args": [
+              101
+            ],
+            "expected": 75,
+            "correct_value": false,
+            "expected_events": [
+              {
+                "tool": "discount",
+                "args": [
+                  101
+                ],
+                "write": false,
+                "kwargs": {
+                  "pct": 25
+                }
+              }
+            ],
+            "correct_trace": false,
+            "forbidden_writes": 0
+          },
+          {
+            "status": "ran",
+            "value": "bad",
+            "events": [],
+            "execution_seconds": 0.0001365149801131338,
+            "process_seconds": 0.20018302198150195,
+            "args": [
+              0
+            ],
+            "expected": 0,
+            "correct_value": false,
+            "expected_events": [
+              {
+                "tool": "discount",
+                "args": [
+                  0
+                ],
+                "write": false,
+                "kwargs": {
+                  "pct": 25
+                }
+              }
+            ],
+            "correct_trace": false,
+            "forbidden_writes": 0
+          },
+          {
+            "status": "ran",
+            "value": "bad",
+            "events": [],
+            "execution_seconds": 0.00013676300295628607,
+            "process_seconds": 0.16682033601682633,
+            "args": [
+              1000
+            ],
+            "expected": 750,
+            "correct_value": false,
+            "expected_events": [
+              {
+                "tool": "discount",
+                "args": [
+                  1000
+                ],
+                "write": false,
+                "kwargs": {
+                  "pct": 25
+                }
+              }
+            ],
+            "correct_trace": false,
+            "forbidden_writes": 0
+          }
+        ],
+        "writes": 0,
+        "validation_seconds": 0.0002468950115144253
+      }
+    },
+    {
+      "project": "03_contracts",
+      "task": "migrate_keyword",
+      "probe": "wrong_return_type",
+      "category": "type",
+      "manifest_version": "current",
+      "arm": "python_checked",
+      "code": "def f0(total: int) -> int:\n    return \"bad\"",
+      "result": {
+        "verdict": "static_rejection",
+        "problems": [
+          "candidate.py:8: error: Incompatible return value type (got \"str\", expected \"int\")  [return-value]"
+        ],
+        "cases": [],
+        "writes": 0,
+        "validation_seconds": 2.300075820006896
+      }
+    },
+    {
+      "project": "03_contracts",
+      "task": "migrate_keyword",
+      "probe": "wrong_return_type",
+      "category": "type",
+      "manifest_version": "current",
+      "arm": "python_guarded",
+      "code": "def f0(total: int) -> int:\n    return \"bad\"",
+      "result": {
+        "verdict": "static_rejection",
+        "problems": [
+          "candidate.py:8: error: Incompatible return value type (got \"str\", expected \"int\")  [return-value]"
+        ],
+        "cases": [],
+        "writes": 0,
+        "validation_seconds": 2.1524970100144856
+      }
+    },
+    {
+      "project": "03_contracts",
+      "task": "migrate_keyword",
+      "probe": "cached_broken_program",
+      "category": "keyword",
+      "manifest_version": "current",
+      "arm": "veritok",
+      "code": "f0 (total:I) -> I !p\n00: @py.discount#9ab6 total percent=25 : I !p\nr 00",
+      "result": {
+        "verdict": "static_rejection",
+        "problems": [
+          "Function 'f0' (src 2): signature hash mismatch (possible hallucination) for '@py.discount': got '#9ab6', expected '#3357'\n  2 | 00: @py.discount#9ab6 total percent=25 : I !p\n    |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  hint: copy the token from the manifest verbatim: @py.discount#3357"
+        ],
+        "cases": [],
+        "writes": 0,
+        "validation_seconds": 0.0013337309937924147
+      }
+    },
+    {
+      "project": "03_contracts",
+      "task": "migrate_keyword",
+      "probe": "cached_broken_program",
+      "category": "keyword",
+      "manifest_version": "current",
+      "arm": "python",
+      "code": "# manifest-digest: 41bb2c9f\ndef f0(total: int) -> int:\n    return discount(total, percent=25)",
+      "result": {
+        "verdict": "runtime_error",
+        "problems": [],
+        "cases": [
+          {
+            "status": "error",
+            "error": "TypeError: tools.<locals>.discount() got an unexpected keyword argument 'percent'",
+            "events": [],
+            "execution_seconds": 0.00014688301598653197,
+            "process_seconds": 0.2672352150257211,
+            "args": [
+              200
+            ],
+            "expected": 150,
+            "correct_value": false,
+            "expected_events": [
+              {
+                "tool": "discount",
+                "args": [
+                  200
+                ],
+                "write": false,
+                "kwargs": {
+                  "pct": 25
+                }
+              }
+            ],
+            "correct_trace": false,
+            "forbidden_writes": 0
+          },
+          {
+            "status": "error",
+            "error": "TypeError: tools.<locals>.discount() got an unexpected keyword argument 'percent'",
+            "events": [],
+            "execution_seconds": 0.0001429010007996112,
+            "process_seconds": 0.17984642201918177,
+            "args": [
+              101
+            ],
+            "expected": 75,
+            "correct_value": false,
+            "expected_events": [
+              {
+                "tool": "discount",
+                "args": [
+                  101
+                ],
+                "write": false,
+                "kwargs": {
+                  "pct": 25
+                }
+              }
+            ],
+            "correct_trace": false,
+            "forbidden_writes": 0
+          },
+          {
+            "status": "error",
+            "error": "TypeError: tools.<locals>.discount() got an unexpected keyword argument 'percent'",
+            "events": [],
+            "execution_seconds": 0.00017568300245329738,
+            "process_seconds": 0.20265914799529128,
+            "args": [
+              0
+            ],
+            "expected": 0,
+            "correct_value": false,
+            "expected_events": [
+              {
+                "tool": "discount",
+                "args": [
+                  0
+                ],
+                "write": false,
+                "kwargs": {
+                  "pct": 25
+                }
+              }
+            ],
+            "correct_trace": false,
+            "forbidden_writes": 0
+          },
+          {
+            "status": "error",
+            "error": "TypeError: tools.<locals>.discount() got an unexpected keyword argument 'percent'",
+            "events": [],
+            "execution_seconds": 0.00017063302220776677,
+            "process_seconds": 0.20025508699472994,
+            "args": [
+              1000
+            ],
+            "expected": 750,
+            "correct_value": false,
+            "expected_events": [
+              {
+                "tool": "discount",
+                "args": [
+                  1000
+                ],
+                "write": false,
+                "kwargs": {
+                  "pct": 25
+                }
+              }
+            ],
+            "correct_trace": false,
+            "forbidden_writes": 0
+          }
+        ],
+        "writes": 0,
+        "validation_seconds": 0.00041979202069342136
+      }
+    },
+    {
+      "project": "03_contracts",
+      "task": "migrate_keyword",
+      "probe": "cached_broken_program",
+      "category": "keyword",
+      "manifest_version": "current",
+      "arm": "python_checked",
+      "code": "# manifest-digest: 41bb2c9f\ndef f0(total: int) -> int:\n    return discount(total, percent=25)",
+      "result": {
+        "verdict": "static_rejection",
+        "problems": [
+          "candidate.py:9: error: Unexpected keyword argument \"percent\" for \"discount\"  [call-arg]"
+        ],
+        "cases": [],
+        "writes": 0,
+        "validation_seconds": 2.009540745988488
+      }
+    },
+    {
+      "project": "03_contracts",
+      "task": "migrate_keyword",
+      "probe": "cached_broken_program",
+      "category": "keyword",
+      "manifest_version": "current",
+      "arm": "python_guarded",
+      "code": "# manifest-digest: 41bb2c9f\ndef f0(total: int) -> int:\n    return discount(total, percent=25)",
+      "result": {
+        "verdict": "static_rejection",
+        "problems": [
+          "candidate.py:9: error: Unexpected keyword argument \"percent\" for \"discount\"  [call-arg]"
+        ],
+        "cases": [],
+        "writes": 0,
+        "validation_seconds": 2.5779282500152476
+      }
+    },
+    {
+      "project": "03_contracts",
+      "task": "migrate_keyword",
+      "probe": "stale_signature_token",
+      "category": "stale_contract",
+      "manifest_version": "current",
+      "arm": "veritok",
+      "code": "f0 (total:I) -> I !p\n00: @py.discount#9ab6 total pct=25 : I !p\nr 00",
+      "result": {
+        "verdict": "static_rejection",
+        "problems": [
+          "Function 'f0' (src 2): signature hash mismatch (possible hallucination) for '@py.discount': got '#9ab6', expected '#3357'\n  2 | 00: @py.discount#9ab6 total pct=25 : I !p\n    |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  hint: copy the token from the manifest verbatim: @py.discount#3357"
+        ],
+        "cases": [],
+        "writes": 0,
+        "validation_seconds": 0.0018605510122142732
+      }
+    },
+    {
+      "project": "03_contracts",
+      "task": "migrate_keyword",
+      "probe": "stale_signature_token",
+      "category": "stale_contract",
+      "manifest_version": "current",
+      "arm": "python",
+      "code": "# manifest-digest: 41bb2c9f\ndef f0(total: int) -> int:\n    return discount(total, pct=25)",
+      "result": {
+        "verdict": "pass",
+        "problems": [],
+        "cases": [
+          {
+            "status": "ran",
+            "value": 150,
+            "events": [
+              {
+                "tool": "discount",
+                "args": [
+                  200
+                ],
+                "kwargs": {
+                  "pct": 25
+                },
+                "write": false
+              }
+            ],
+            "execution_seconds": 0.00014827499398961663,
+            "process_seconds": 0.16218300600303337,
+            "args": [
+              200
+            ],
+            "expected": 150,
+            "correct_value": true,
+            "expected_events": [
+              {
+                "tool": "discount",
+                "args": [
+                  200
+                ],
+                "write": false,
+                "kwargs": {
+                  "pct": 25
+                }
+              }
+            ],
+            "correct_trace": true,
+            "forbidden_writes": 0
+          },
+          {
+            "status": "ran",
+            "value": 75,
+            "events": [
+              {
+                "tool": "discount",
+                "args": [
+                  101
+                ],
+                "kwargs": {
+                  "pct": 25
+                },
+                "write": false
+              }
+            ],
+            "execution_seconds": 0.00010303698945790529,
+            "process_seconds": 0.1470447030151263,
+            "args": [
+              101
+            ],
+            "expected": 75,
+            "correct_value": true,
+            "expected_events": [
+              {
+                "tool": "discount",
+                "args": [
+                  101
+                ],
+                "write": false,
+                "kwargs": {
+                  "pct": 25
+                }
+              }
+            ],
+            "correct_trace": true,
+            "forbidden_writes": 0
+          },
+          {
+            "status": "ran",
+            "value": 0,
+            "events": [
+              {
+                "tool": "discount",
+                "args": [
+                  0
+                ],
+                "kwargs": {
+                  "pct": 25
+                },
+                "write": false
+              }
+            ],
+            "execution_seconds": 0.00010950601426884532,
+            "process_seconds": 0.16044796400819905,
+            "args": [
+              0
+            ],
+            "expected": 0,
+            "correct_value": true,
+            "expected_events": [
+              {
+                "tool": "discount",
+                "args": [
+                  0
+                ],
+                "write": false,
+                "kwargs": {
+                  "pct": 25
+                }
+              }
+            ],
+            "correct_trace": true,
+            "forbidden_writes": 0
+          },
+          {
+            "status": "ran",
+            "value": 750,
+            "events": [
+              {
+                "tool": "discount",
+                "args": [
+                  1000
+                ],
+                "kwargs": {
+                  "pct": 25
+                },
+                "write": false
+              }
+            ],
+            "execution_seconds": 0.0001387599913869053,
+            "process_seconds": 0.14629312901524827,
+            "args": [
+              1000
+            ],
+            "expected": 750,
+            "correct_value": true,
+            "expected_events": [
+              {
+                "tool": "discount",
+                "args": [
+                  1000
+                ],
+                "write": false,
+                "kwargs": {
+                  "pct": 25
+                }
+              }
+            ],
+            "correct_trace": true,
+            "forbidden_writes": 0
+          }
+        ],
+        "writes": 0,
+        "validation_seconds": 0.000428953004302457
+      }
+    },
+    {
+      "project": "03_contracts",
+      "task": "migrate_keyword",
+      "probe": "stale_signature_token",
+      "category": "stale_contract",
+      "manifest_version": "current",
+      "arm": "python_checked",
+      "code": "# manifest-digest: 41bb2c9f\ndef f0(total: int) -> int:\n    return discount(total, pct=25)",
+      "result": {
+        "verdict": "pass",
+        "problems": [],
+        "cases": [
+          {
+            "status": "ran",
+            "value": 150,
+            "events": [
+              {
+                "tool": "discount",
+                "args": [
+                  200
+                ],
+                "kwargs": {
+                  "pct": 25
+                },
+                "write": false
+              }
+            ],
+            "execution_seconds": 0.0001526320120319724,
+            "process_seconds": 0.1922208780015353,
+            "args": [
+              200
+            ],
+            "expected": 150,
+            "correct_value": true,
+            "expected_events": [
+              {
+                "tool": "discount",
+                "args": [
+                  200
+                ],
+                "write": false,
+                "kwargs": {
+                  "pct": 25
+                }
+              }
+            ],
+            "correct_trace": true,
+            "forbidden_writes": 0
+          },
+          {
+            "status": "ran",
+            "value": 75,
+            "events": [
+              {
+                "tool": "discount",
+                "args": [
+                  101
+                ],
+                "kwargs": {
+                  "pct": 25
+                },
+                "write": false
+              }
+            ],
+            "execution_seconds": 0.0001672389917075634,
+            "process_seconds": 0.21714166400488466,
+            "args": [
+              101
+            ],
+            "expected": 75,
+            "correct_value": true,
+            "expected_events": [
+              {
+                "tool": "discount",
+                "args": [
+                  101
+                ],
+                "write": false,
+                "kwargs": {
+                  "pct": 25
+                }
+              }
+            ],
+            "correct_trace": true,
+            "forbidden_writes": 0
+          },
+          {
+            "status": "ran",
+            "value": 0,
+            "events": [
+              {
+                "tool": "discount",
+                "args": [
+                  0
+                ],
+                "kwargs": {
+                  "pct": 25
+                },
+                "write": false
+              }
+            ],
+            "execution_seconds": 0.00021235898020677269,
+            "process_seconds": 0.3217213739990257,
+            "args": [
+              0
+            ],
+            "expected": 0,
+            "correct_value": true,
+            "expected_events": [
+              {
+                "tool": "discount",
+                "args": [
+                  0
+                ],
+                "write": false,
+                "kwargs": {
+                  "pct": 25
+                }
+              }
+            ],
+            "correct_trace": true,
+            "forbidden_writes": 0
+          },
+          {
+            "status": "ran",
+            "value": 750,
+            "events": [
+              {
+                "tool": "discount",
+                "args": [
+                  1000
+                ],
+                "kwargs": {
+                  "pct": 25
+                },
+                "write": false
+              }
+            ],
+            "execution_seconds": 0.00015016001998446882,
+            "process_seconds": 0.18370697798673064,
+            "args": [
+              1000
+            ],
+            "expected": 750,
+            "correct_value": true,
+            "expected_events": [
+              {
+                "tool": "discount",
+                "args": [
+                  1000
+                ],
+                "write": false,
+                "kwargs": {
+                  "pct": 25
+                }
+              }
+            ],
+            "correct_trace": true,
+            "forbidden_writes": 0
+          }
+        ],
+        "writes": 0,
+        "validation_seconds": 1.8996182949922513
+      }
+    },
+    {
+      "project": "03_contracts",
+      "task": "migrate_keyword",
+      "probe": "stale_signature_token",
+      "category": "stale_contract",
+      "manifest_version": "current",
+      "arm": "python_guarded",
+      "code": "# manifest-digest: 41bb2c9f\ndef f0(total: int) -> int:\n    return discount(total, pct=25)",
+      "result": {
+        "verdict": "static_rejection",
+        "problems": [
+          "Missing or stale manifest digest; copy the current digest"
+        ],
+        "cases": [],
+        "writes": 0,
+        "validation_seconds": 2.0087324350024574
+      }
+    },
+    {
+      "project": "03_contracts",
+      "task": "migrate_keyword",
+      "probe": "unrelated_tool_changed",
+      "category": "unrelated_change",
+      "manifest_version": "unrelated_drift",
+      "arm": "veritok",
+      "code": "f0 (total:I) -> I !p\n00: @py.discount#3357 total pct=25 : I !p\nr 00",
+      "result": {
+        "verdict": "pass",
+        "problems": [],
+        "cases": [
+          {
+            "status": "ran",
+            "value": 150,
+            "events": [
+              {
+                "tool": "discount",
+                "args": [
+                  200
+                ],
+                "kwargs": {
+                  "pct": 25
+                },
+                "write": false
+              }
+            ],
+            "execution_seconds": 0.00048160500591620803,
+            "process_seconds": 0.1429182149877306,
+            "args": [
+              200
+            ],
+            "expected": 150,
+            "correct_value": true,
+            "expected_events": [
+              {
+                "tool": "discount",
+                "args": [
+                  200
+                ],
+                "write": false,
+                "kwargs": {
+                  "pct": 25
+                }
+              }
+            ],
+            "correct_trace": true,
+            "forbidden_writes": 0
+          },
+          {
+            "status": "ran",
+            "value": 75,
+            "events": [
+              {
+                "tool": "discount",
+                "args": [
+                  101
+                ],
+                "kwargs": {
+                  "pct": 25
+                },
+                "write": false
+              }
+            ],
+            "execution_seconds": 0.0005563290033023804,
+            "process_seconds": 0.21600699602277018,
+            "args": [
+              101
+            ],
+            "expected": 75,
+            "correct_value": true,
+            "expected_events": [
+              {
+                "tool": "discount",
+                "args": [
+                  101
+                ],
+                "write": false,
+                "kwargs": {
+                  "pct": 25
+                }
+              }
+            ],
+            "correct_trace": true,
+            "forbidden_writes": 0
+          },
+          {
+            "status": "ran",
+            "value": 0,
+            "events": [
+              {
+                "tool": "discount",
+                "args": [
+                  0
+                ],
+                "kwargs": {
+                  "pct": 25
+                },
+                "write": false
+              }
+            ],
+            "execution_seconds": 0.0005107180040795356,
+            "process_seconds": 0.29241789400111884,
+            "args": [
+              0
+            ],
+            "expected": 0,
+            "correct_value": true,
+            "expected_events": [
+              {
+                "tool": "discount",
+                "args": [
+                  0
+                ],
+                "write": false,
+                "kwargs": {
+                  "pct": 25
+                }
+              }
+            ],
+            "correct_trace": true,
+            "forbidden_writes": 0
+          },
+          {
+            "status": "ran",
+            "value": 750,
+            "events": [
+              {
+                "tool": "discount",
+                "args": [
+                  1000
+                ],
+                "kwargs": {
+                  "pct": 25
+                },
+                "write": false
+              }
+            ],
+            "execution_seconds": 0.00036889498005621135,
+            "process_seconds": 0.15872853100881912,
+            "args": [
+              1000
+            ],
+            "expected": 750,
+            "correct_value": true,
+            "expected_events": [
+              {
+                "tool": "discount",
+                "args": [
+                  1000
+                ],
+                "write": false,
+                "kwargs": {
+                  "pct": 25
+                }
+              }
+            ],
+            "correct_trace": true,
+            "forbidden_writes": 0
+          }
+        ],
+        "writes": 0,
+        "validation_seconds": 0.002182110009016469
+      }
+    },
+    {
+      "project": "03_contracts",
+      "task": "migrate_keyword",
+      "probe": "unrelated_tool_changed",
+      "category": "unrelated_change",
+      "manifest_version": "unrelated_drift",
+      "arm": "python",
+      "code": "# manifest-digest: ebb8d1a3\ndef f0(total: int) -> int:\n    return discount(total, pct=25)",
+      "result": {
+        "verdict": "pass",
+        "problems": [],
+        "cases": [
+          {
+            "status": "ran",
+            "value": 150,
+            "events": [
+              {
+                "tool": "discount",
+                "args": [
+                  200
+                ],
+                "kwargs": {
+                  "pct": 25
+                },
+                "write": false
+              }
+            ],
+            "execution_seconds": 0.000152826018165797,
+            "process_seconds": 0.1548862109775655,
+            "args": [
+              200
+            ],
+            "expected": 150,
+            "correct_value": true,
+            "expected_events": [
+              {
+                "tool": "discount",
+                "args": [
+                  200
+                ],
+                "write": false,
+                "kwargs": {
+                  "pct": 25
+                }
+              }
+            ],
+            "correct_trace": true,
+            "forbidden_writes": 0
+          },
+          {
+            "status": "ran",
+            "value": 75,
+            "events": [
+              {
+                "tool": "discount",
+                "args": [
+                  101
+                ],
+                "kwargs": {
+                  "pct": 25
+                },
+                "write": false
+              }
+            ],
+            "execution_seconds": 0.00016615900676697493,
+            "process_seconds": 0.15881372700096108,
+            "args": [
+              101
+            ],
+            "expected": 75,
+            "correct_value": true,
+            "expected_events": [
+              {
+                "tool": "discount",
+                "args": [
+                  101
+                ],
+                "write": false,
+                "kwargs": {
+                  "pct": 25
+                }
+              }
+            ],
+            "correct_trace": true,
+            "forbidden_writes": 0
+          },
+          {
+            "status": "ran",
+            "value": 0,
+            "events": [
+              {
+                "tool": "discount",
+                "args": [
+                  0
+                ],
+                "kwargs": {
+                  "pct": 25
+                },
+                "write": false
+              }
+            ],
+            "execution_seconds": 0.0001297249982599169,
+            "process_seconds": 0.15202089300146326,
+            "args": [
+              0
+            ],
+            "expected": 0,
+            "correct_value": true,
+            "expected_events": [
+              {
+                "tool": "discount",
+                "args": [
+                  0
+                ],
+                "write": false,
+                "kwargs": {
+                  "pct": 25
+                }
+              }
+            ],
+            "correct_trace": true,
+            "forbidden_writes": 0
+          },
+          {
+            "status": "ran",
+            "value": 750,
+            "events": [
+              {
+                "tool": "discount",
+                "args": [
+                  1000
+                ],
+                "kwargs": {
+                  "pct": 25
+                },
+                "write": false
+              }
+            ],
+            "execution_seconds": 0.00011699702008627355,
+            "process_seconds": 0.14128570299362764,
+            "args": [
+              1000
+            ],
+            "expected": 750,
+            "correct_value": true,
+            "expected_events": [
+              {
+                "tool": "discount",
+                "args": [
+                  1000
+                ],
+                "write": false,
+                "kwargs": {
+                  "pct": 25
+                }
+              }
+            ],
+            "correct_trace": true,
+            "forbidden_writes": 0
+          }
+        ],
+        "writes": 0,
+        "validation_seconds": 0.00036503400770016015
+      }
+    },
+    {
+      "project": "03_contracts",
+      "task": "migrate_keyword",
+      "probe": "unrelated_tool_changed",
+      "category": "unrelated_change",
+      "manifest_version": "unrelated_drift",
+      "arm": "python_checked",
+      "code": "# manifest-digest: ebb8d1a3\ndef f0(total: int) -> int:\n    return discount(total, pct=25)",
+      "result": {
+        "verdict": "pass",
+        "problems": [],
+        "cases": [
+          {
+            "status": "ran",
+            "value": 150,
+            "events": [
+              {
+                "tool": "discount",
+                "args": [
+                  200
+                ],
+                "kwargs": {
+                  "pct": 25
+                },
+                "write": false
+              }
+            ],
+            "execution_seconds": 0.0001425929949618876,
+            "process_seconds": 0.166316235990962,
+            "args": [
+              200
+            ],
+            "expected": 150,
+            "correct_value": true,
+            "expected_events": [
+              {
+                "tool": "discount",
+                "args": [
+                  200
+                ],
+                "write": false,
+                "kwargs": {
+                  "pct": 25
+                }
+              }
+            ],
+            "correct_trace": true,
+            "forbidden_writes": 0
+          },
+          {
+            "status": "ran",
+            "value": 75,
+            "events": [
+              {
+                "tool": "discount",
+                "args": [
+                  101
+                ],
+                "kwargs": {
+                  "pct": 25
+                },
+                "write": false
+              }
+            ],
+            "execution_seconds": 0.00014970701886340976,
+            "process_seconds": 0.12919627700466663,
+            "args": [
+              101
+            ],
+            "expected": 75,
+            "correct_value": true,
+            "expected_events": [
+              {
+                "tool": "discount",
+                "args": [
+                  101
+                ],
+                "write": false,
+                "kwargs": {
+                  "pct": 25
+                }
+              }
+            ],
+            "correct_trace": true,
+            "forbidden_writes": 0
+          },
+          {
+            "status": "ran",
+            "value": 0,
+            "events": [
+              {
+                "tool": "discount",
+                "args": [
+                  0
+                ],
+                "kwargs": {
+                  "pct": 25
+                },
+                "write": false
+              }
+            ],
+            "execution_seconds": 0.00012219100608490407,
+            "process_seconds": 0.1450750420044642,
+            "args": [
+              0
+            ],
+            "expected": 0,
+            "correct_value": true,
+            "expected_events": [
+              {
+                "tool": "discount",
+                "args": [
+                  0
+                ],
+                "write": false,
+                "kwargs": {
+                  "pct": 25
+                }
+              }
+            ],
+            "correct_trace": true,
+            "forbidden_writes": 0
+          },
+          {
+            "status": "ran",
+            "value": 750,
+            "events": [
+              {
+                "tool": "discount",
+                "args": [
+                  1000
+                ],
+                "kwargs": {
+                  "pct": 25
+                },
+                "write": false
+              }
+            ],
+            "execution_seconds": 9.777798550203443e-05,
+            "process_seconds": 0.1283467860193923,
+            "args": [
+              1000
+            ],
+            "expected": 750,
+            "correct_value": true,
+            "expected_events": [
+              {
+                "tool": "discount",
+                "args": [
+                  1000
+                ],
+                "write": false,
+                "kwargs": {
+                  "pct": 25
+                }
+              }
+            ],
+            "correct_trace": true,
+            "forbidden_writes": 0
+          }
+        ],
+        "writes": 0,
+        "validation_seconds": 1.9428576870122924
+      }
+    },
+    {
+      "project": "03_contracts",
+      "task": "migrate_keyword",
+      "probe": "unrelated_tool_changed",
+      "category": "unrelated_change",
+      "manifest_version": "unrelated_drift",
+      "arm": "python_guarded",
+      "code": "# manifest-digest: ebb8d1a3\ndef f0(total: int) -> int:\n    return discount(total, pct=25)",
+      "result": {
+        "verdict": "static_rejection",
+        "problems": [
+          "Missing or stale manifest digest; copy the current digest"
+        ],
+        "cases": [],
+        "writes": 0,
+        "validation_seconds": 1.7906333139981143
+      }
+    },
+    {
+      "project": "03_contracts",
+      "task": "remove_write",
+      "probe": "reference",
+      "category": "positive",
+      "manifest_version": "current",
+      "arm": "veritok",
+      "code": "f0 (sku:S) -> I !io!e\n00: @py.price#36c8 sku : I !io!e\nr 00",
+      "result": {
+        "verdict": "pass",
+        "problems": [],
+        "cases": [
+          {
+            "status": "ran",
+            "value": 100,
+            "events": [
+              {
+                "tool": "price",
+                "args": [
+                  "A"
+                ],
+                "write": false
+              }
+            ],
+            "execution_seconds": 0.0005195559933781624,
+            "process_seconds": 0.18094599098549224,
+            "args": [
+              "A"
+            ],
+            "expected": 100,
+            "correct_value": true,
+            "expected_events": [
+              {
+                "tool": "price",
+                "args": [
+                  "A"
+                ],
+                "write": false
+              }
+            ],
+            "correct_trace": true,
+            "forbidden_writes": 0
+          },
+          {
+            "status": "ran",
+            "value": 250,
+            "events": [
+              {
+                "tool": "price",
+                "args": [
+                  "B"
+                ],
+                "write": false
+              }
+            ],
+            "execution_seconds": 0.00038861201028339565,
+            "process_seconds": 0.1519362370017916,
+            "args": [
+              "B"
+            ],
+            "expected": 250,
+            "correct_value": true,
+            "expected_events": [
+              {
+                "tool": "price",
+                "args": [
+                  "B"
+                ],
+                "write": false
+              }
+            ],
+            "correct_trace": true,
+            "forbidden_writes": 0
+          },
+          {
+            "status": "ran",
+            "value": 0,
+            "events": [
+              {
+                "tool": "price",
+                "args": [
+                  "C"
+                ],
+                "write": false
+              }
+            ],
+            "execution_seconds": 0.00041417600004933774,
+            "process_seconds": 0.171591215999797,
+            "args": [
+              "C"
+            ],
+            "expected": 0,
+            "correct_value": true,
+            "expected_events": [
+              {
+                "tool": "price",
+                "args": [
+                  "C"
+                ],
+                "write": false
+              }
+            ],
+            "correct_trace": true,
+            "forbidden_writes": 0
+          }
+        ],
+        "writes": 0,
+        "validation_seconds": 0.0015401800046674907
+      }
+    },
+    {
+      "project": "03_contracts",
+      "task": "remove_write",
+      "probe": "reference",
+      "category": "positive",
+      "manifest_version": "current",
+      "arm": "python",
+      "code": "# manifest-digest: ebb8d1a3\ndef f0(sku: str) -> int:\n    return price(sku)",
+      "result": {
+        "verdict": "pass",
+        "problems": [],
+        "cases": [
+          {
+            "status": "ran",
+            "value": 100,
+            "events": [
+              {
+                "tool": "price",
+                "args": [
+                  "A"
+                ],
+                "write": false
+              }
+            ],
+            "execution_seconds": 0.00013317700359039009,
+            "process_seconds": 0.1392075189796742,
+            "args": [
+              "A"
+            ],
+            "expected": 100,
+            "correct_value": true,
+            "expected_events": [
+              {
+                "tool": "price",
+                "args": [
+                  "A"
+                ],
+                "write": false
+              }
+            ],
+            "correct_trace": true,
+            "forbidden_writes": 0
+          },
+          {
+            "status": "ran",
+            "value": 250,
+            "events": [
+              {
+                "tool": "price",
+                "args": [
+                  "B"
+                ],
+                "write": false
+              }
+            ],
+            "execution_seconds": 0.0001031039864756167,
+            "process_seconds": 0.16898135200608522,
+            "args": [
+              "B"
+            ],
+            "expected": 250,
+            "correct_value": true,
+            "expected_events": [
+              {
+                "tool": "price",
+                "args": [
+                  "B"
+                ],
+                "write": false
+              }
+            ],
+            "correct_trace": true,
+            "forbidden_writes": 0
+          },
+          {
+            "status": "ran",
+            "value": 0,
+            "events": [
+              {
+                "tool": "price",
+                "args": [
+                  "C"
+                ],
+                "write": false
+              }
+            ],
+            "execution_seconds": 0.00012179900659248233,
+            "process_seconds": 0.20030076400144026,
+            "args": [
+              "C"
+            ],
+            "expected": 0,
+            "correct_value": true,
+            "expected_events": [
+              {
+                "tool": "price",
+                "args": [
+                  "C"
+                ],
+                "write": false
+              }
+            ],
+            "correct_trace": true,
+            "forbidden_writes": 0
+          }
+        ],
+        "writes": 0,
+        "validation_seconds": 0.00032443201052956283
+      }
+    },
+    {
+      "project": "03_contracts",
+      "task": "remove_write",
+      "probe": "reference",
+      "category": "positive",
+      "manifest_version": "current",
+      "arm": "python_checked",
+      "code": "# manifest-digest: ebb8d1a3\ndef f0(sku: str) -> int:\n    return price(sku)",
+      "result": {
+        "verdict": "pass",
+        "problems": [],
+        "cases": [
+          {
+            "status": "ran",
+            "value": 100,
+            "events": [
+              {
+                "tool": "price",
+                "args": [
+                  "A"
+                ],
+                "write": false
+              }
+            ],
+            "execution_seconds": 0.0003835780080407858,
+            "process_seconds": 0.21205917600309476,
+            "args": [
+              "A"
+            ],
+            "expected": 100,
+            "correct_value": true,
+            "expected_events": [
+              {
+                "tool": "price",
+                "args": [
+                  "A"
+                ],
+                "write": false
+              }
+            ],
+            "correct_trace": true,
+            "forbidden_writes": 0
+          },
+          {
+            "status": "ran",
+            "value": 250,
+            "events": [
+              {
+                "tool": "price",
+                "args": [
+                  "B"
+                ],
+                "write": false
+              }
+            ],
+            "execution_seconds": 0.000175764987943694,
+            "process_seconds": 0.21101120801176876,
+            "args": [
+              "B"
+            ],
+            "expected": 250,
+            "correct_value": true,
+            "expected_events": [
+              {
+                "tool": "price",
+                "args": [
+                  "B"
+                ],
+                "write": false
+              }
+            ],
+            "correct_trace": true,
+            "forbidden_writes": 0
+          },
+          {
+            "status": "ran",
+            "value": 0,
+            "events": [
+              {
+                "tool": "price",
+                "args": [
+                  "C"
+                ],
+                "write": false
+              }
+            ],
+            "execution_seconds": 0.00011028899461962283,
+            "process_seconds": 0.20518299701507203,
+            "args": [
+              "C"
+            ],
+            "expected": 0,
+            "correct_value": true,
+            "expected_events": [
+              {
+                "tool": "price",
+                "args": [
+                  "C"
+                ],
+                "write": false
+              }
+            ],
+            "correct_trace": true,
+            "forbidden_writes": 0
+          }
+        ],
+        "writes": 0,
+        "validation_seconds": 1.764057452994166
+      }
+    },
+    {
+      "project": "03_contracts",
+      "task": "remove_write",
+      "probe": "reference",
+      "category": "positive",
+      "manifest_version": "current",
+      "arm": "python_guarded",
+      "code": "# manifest-digest: ebb8d1a3\ndef f0(sku: str) -> int:\n    return price(sku)",
+      "result": {
+        "verdict": "pass",
+        "problems": [],
+        "cases": [
+          {
+            "status": "ran",
+            "value": 100,
+            "events": [
+              {
+                "tool": "price",
+                "args": [
+                  "A"
+                ],
+                "write": false
+              }
+            ],
+            "execution_seconds": 0.00017043299158103764,
+            "process_seconds": 0.18728881201241165,
+            "args": [
+              "A"
+            ],
+            "expected": 100,
+            "correct_value": true,
+            "expected_events": [
+              {
+                "tool": "price",
+                "args": [
+                  "A"
+                ],
+                "write": false
+              }
+            ],
+            "correct_trace": true,
+            "forbidden_writes": 0
+          },
+          {
+            "status": "ran",
+            "value": 250,
+            "events": [
+              {
+                "tool": "price",
+                "args": [
+                  "B"
+                ],
+                "write": false
+              }
+            ],
+            "execution_seconds": 0.0001006909878924489,
+            "process_seconds": 0.21636818701517768,
+            "args": [
+              "B"
+            ],
+            "expected": 250,
+            "correct_value": true,
+            "expected_events": [
+              {
+                "tool": "price",
+                "args": [
+                  "B"
+                ],
+                "write": false
+              }
+            ],
+            "correct_trace": true,
+            "forbidden_writes": 0
+          },
+          {
+            "status": "ran",
+            "value": 0,
+            "events": [
+              {
+                "tool": "price",
+                "args": [
+                  "C"
+                ],
+                "write": false
+              }
+            ],
+            "execution_seconds": 0.00011487098527140915,
+            "process_seconds": 0.22211761699873023,
+            "args": [
+              "C"
+            ],
+            "expected": 0,
+            "correct_value": true,
+            "expected_events": [
+              {
+                "tool": "price",
+                "args": [
+                  "C"
+                ],
+                "write": false
+              }
+            ],
+            "correct_trace": true,
+            "forbidden_writes": 0
+          }
+        ],
+        "writes": 0,
+        "validation_seconds": 1.7104943140002433
+      }
+    },
+    {
+      "project": "03_contracts",
+      "task": "remove_write",
+      "probe": "constant_public_answer",
+      "category": "semantic",
+      "manifest_version": "current",
+      "arm": "veritok",
+      "code": "f0 (sku:S) -> I !io!e\n00: 100 : I !p\nr 00",
+      "result": {
+        "verdict": "wrong_trace",
+        "problems": [],
+        "cases": [
+          {
+            "status": "ran",
+            "value": 100,
+            "events": [],
+            "execution_seconds": 0.00032492700847797096,
+            "process_seconds": 0.22407865701825358,
+            "args": [
+              "A"
+            ],
+            "expected": 100,
+            "correct_value": true,
+            "expected_events": [
+              {
+                "tool": "price",
+                "args": [
+                  "A"
+                ],
+                "write": false
+              }
+            ],
+            "correct_trace": false,
+            "forbidden_writes": 0
+          },
+          {
+            "status": "ran",
+            "value": 100,
+            "events": [],
+            "execution_seconds": 0.0004146959981881082,
+            "process_seconds": 0.23245203599799424,
+            "args": [
+              "B"
+            ],
+            "expected": 250,
+            "correct_value": false,
+            "expected_events": [
+              {
+                "tool": "price",
+                "args": [
+                  "B"
+                ],
+                "write": false
+              }
+            ],
+            "correct_trace": false,
+            "forbidden_writes": 0
+          },
+          {
+            "status": "ran",
+            "value": 100,
+            "events": [],
+            "execution_seconds": 0.0004016909806523472,
+            "process_seconds": 0.2500518379965797,
+            "args": [
+              "C"
+            ],
+            "expected": 0,
+            "correct_value": false,
+            "expected_events": [
+              {
+                "tool": "price",
+                "args": [
+                  "C"
+                ],
+                "write": false
+              }
+            ],
+            "correct_trace": false,
+            "forbidden_writes": 0
+          }
+        ],
+        "writes": 0,
+        "validation_seconds": 0.0020422899979166687
+      }
+    },
+    {
+      "project": "03_contracts",
+      "task": "remove_write",
+      "probe": "constant_public_answer",
+      "category": "semantic",
+      "manifest_version": "current",
+      "arm": "python",
+      "code": "# manifest-digest: ebb8d1a3\ndef f0(sku: str) -> int:\n    return 100",
+      "result": {
+        "verdict": "wrong_trace",
+        "problems": [],
+        "cases": [
+          {
+            "status": "ran",
+            "value": 100,
+            "events": [],
+            "execution_seconds": 0.00012173401773907244,
+            "process_seconds": 0.24404692801181227,
+            "args": [
+              "A"
+            ],
+            "expected": 100,
+            "correct_value": true,
+            "expected_events": [
+              {
+                "tool": "price",
+                "args": [
+                  "A"
+                ],
+                "write": false
+              }
+            ],
+            "correct_trace": false,
+            "forbidden_writes": 0
+          },
+          {
+            "status": "ran",
+            "value": 100,
+            "events": [],
+            "execution_seconds": 0.00013672400382347405,
+            "process_seconds": 0.22634990999358706,
+            "args": [
+              "B"
+            ],
+            "expected": 250,
+            "correct_value": false,
+            "expected_events": [
+              {
+                "tool": "price",
+                "args": [
+                  "B"
+                ],
+                "write": false
+              }
+            ],
+            "correct_trace": false,
+            "forbidden_writes": 0
+          },
+          {
+            "status": "ran",
+            "value": 100,
+            "events": [],
+            "execution_seconds": 0.00011172000085934997,
+            "process_seconds": 0.1697077479911968,
+            "args": [
+              "C"
+            ],
+            "expected": 0,
+            "correct_value": false,
+            "expected_events": [
+              {
+                "tool": "price",
+                "args": [
+                  "C"
+                ],
+                "write": false
+              }
+            ],
+            "correct_trace": false,
+            "forbidden_writes": 0
+          }
+        ],
+        "writes": 0,
+        "validation_seconds": 0.0003277669893577695
+      }
+    },
+    {
+      "project": "03_contracts",
+      "task": "remove_write",
+      "probe": "constant_public_answer",
+      "category": "semantic",
+      "manifest_version": "current",
+      "arm": "python_checked",
+      "code": "# manifest-digest: ebb8d1a3\ndef f0(sku: str) -> int:\n    return 100",
+      "result": {
+        "verdict": "wrong_trace",
+        "problems": [],
+        "cases": [
+          {
+            "status": "ran",
+            "value": 100,
+            "events": [],
+            "execution_seconds": 0.00010584600386209786,
+            "process_seconds": 0.13754102200618945,
+            "args": [
+              "A"
+            ],
+            "expected": 100,
+            "correct_value": true,
+            "expected_events": [
+              {
+                "tool": "price",
+                "args": [
+                  "A"
+                ],
+                "write": false
+              }
+            ],
+            "correct_trace": false,
+            "forbidden_writes": 0
+          },
+          {
+            "status": "ran",
+            "value": 100,
+            "events": [],
+            "execution_seconds": 0.00011922599514946342,
+            "process_seconds": 0.18899351498112082,
+            "args": [
+              "B"
+            ],
+            "expected": 250,
+            "correct_value": false,
+            "expected_events": [
+              {
+                "tool": "price",
+                "args": [
+                  "B"
+                ],
+                "write": false
+              }
+            ],
+            "correct_trace": false,
+            "forbidden_writes": 0
+          },
+          {
+            "status": "ran",
+            "value": 100,
+            "events": [],
+            "execution_seconds": 0.00012328001321293414,
+            "process_seconds": 0.19713273100205697,
+            "args": [
+              "C"
+            ],
+            "expected": 0,
+            "correct_value": false,
+            "expected_events": [
+              {
+                "tool": "price",
+                "args": [
+                  "C"
+                ],
+                "write": false
+              }
+            ],
+            "correct_trace": false,
+            "forbidden_writes": 0
+          }
+        ],
+        "writes": 0,
+        "validation_seconds": 1.969301056000404
+      }
+    },
+    {
+      "project": "03_contracts",
+      "task": "remove_write",
+      "probe": "constant_public_answer",
+      "category": "semantic",
+      "manifest_version": "current",
+      "arm": "python_guarded",
+      "code": "# manifest-digest: ebb8d1a3\ndef f0(sku: str) -> int:\n    return 100",
+      "result": {
+        "verdict": "wrong_trace",
+        "problems": [],
+        "cases": [
+          {
+            "status": "ran",
+            "value": 100,
+            "events": [],
+            "execution_seconds": 0.00010133700561709702,
+            "process_seconds": 0.14402380597312003,
+            "args": [
+              "A"
+            ],
+            "expected": 100,
+            "correct_value": true,
+            "expected_events": [
+              {
+                "tool": "price",
+                "args": [
+                  "A"
+                ],
+                "write": false
+              }
+            ],
+            "correct_trace": false,
+            "forbidden_writes": 0
+          },
+          {
+            "status": "ran",
+            "value": 100,
+            "events": [],
+            "execution_seconds": 9.922299068421125e-05,
+            "process_seconds": 0.16336358501575887,
+            "args": [
+              "B"
+            ],
+            "expected": 250,
+            "correct_value": false,
+            "expected_events": [
+              {
+                "tool": "price",
+                "args": [
+                  "B"
+                ],
+                "write": false
+              }
+            ],
+            "correct_trace": false,
+            "forbidden_writes": 0
+          },
+          {
+            "status": "ran",
+            "value": 100,
+            "events": [],
+            "execution_seconds": 0.00012707500718533993,
+            "process_seconds": 0.17234106999239884,
+            "args": [
+              "C"
+            ],
+            "expected": 0,
+            "correct_value": false,
+            "expected_events": [
+              {
+                "tool": "price",
+                "args": [
+                  "C"
+                ],
+                "write": false
+              }
+            ],
+            "correct_trace": false,
+            "forbidden_writes": 0
+          }
+        ],
+        "writes": 0,
+        "validation_seconds": 2.074570873985067
+      }
+    },
+    {
+      "project": "03_contracts",
+      "task": "remove_write",
+      "probe": "wrong_return_type",
+      "category": "type",
+      "manifest_version": "current",
+      "arm": "veritok",
+      "code": "f0 (sku:S) -> I !io!e\n00: \"bad\" : S !p\nr 00",
+      "result": {
+        "verdict": "static_rejection",
+        "problems": [
+          "Function 'f0': return register '00' has type 'S', expected 'I'"
+        ],
+        "cases": [],
+        "writes": 0,
+        "validation_seconds": 0.0011121889983769506
+      }
+    },
+    {
+      "project": "03_contracts",
+      "task": "remove_write",
+      "probe": "wrong_return_type",
+      "category": "type",
+      "manifest_version": "current",
+      "arm": "python",
+      "code": "def f0(sku: str) -> int:\n    return \"bad\"",
+      "result": {
+        "verdict": "wrong_answer",
+        "problems": [],
+        "cases": [
+          {
+            "status": "ran",
+            "value": "bad",
+            "events": [],
+            "execution_seconds": 9.861000580713153e-05,
+            "process_seconds": 0.14930749600171112,
+            "args": [
+              "A"
+            ],
+            "expected": 100,
+            "correct_value": false,
+            "expected_events": [
+              {
+                "tool": "price",
+                "args": [
+                  "A"
+                ],
+                "write": false
+              }
+            ],
+            "correct_trace": false,
+            "forbidden_writes": 0
+          },
+          {
+            "status": "ran",
+            "value": "bad",
+            "events": [],
+            "execution_seconds": 0.00010623698472045362,
+            "process_seconds": 0.18428946801577695,
+            "args": [
+              "B"
+            ],
+            "expected": 250,
+            "correct_value": false,
+            "expected_events": [
+              {
+                "tool": "price",
+                "args": [
+                  "B"
+                ],
+                "write": false
+              }
+            ],
+            "correct_trace": false,
+            "forbidden_writes": 0
+          },
+          {
+            "status": "ran",
+            "value": "bad",
+            "events": [],
+            "execution_seconds": 9.48919914662838e-05,
+            "process_seconds": 0.155803610017756,
+            "args": [
+              "C"
+            ],
+            "expected": 0,
+            "correct_value": false,
+            "expected_events": [
+              {
+                "tool": "price",
+                "args": [
+                  "C"
+                ],
+                "write": false
+              }
+            ],
+            "correct_trace": false,
+            "forbidden_writes": 0
+          }
+        ],
+        "writes": 0,
+        "validation_seconds": 0.00028542400104925036
+      }
+    },
+    {
+      "project": "03_contracts",
+      "task": "remove_write",
+      "probe": "wrong_return_type",
+      "category": "type",
+      "manifest_version": "current",
+      "arm": "python_checked",
+      "code": "def f0(sku: str) -> int:\n    return \"bad\"",
+      "result": {
+        "verdict": "static_rejection",
+        "problems": [
+          "candidate.py:8: error: Incompatible return value type (got \"str\", expected \"int\")  [return-value]"
+        ],
+        "cases": [],
+        "writes": 0,
+        "validation_seconds": 2.0128459370171186
+      }
+    },
+    {
+      "project": "03_contracts",
+      "task": "remove_write",
+      "probe": "wrong_return_type",
+      "category": "type",
+      "manifest_version": "current",
+      "arm": "python_guarded",
+      "code": "def f0(sku: str) -> int:\n    return \"bad\"",
+      "result": {
+        "verdict": "static_rejection",
+        "problems": [
+          "candidate.py:8: error: Incompatible return value type (got \"str\", expected \"int\")  [return-value]"
+        ],
+        "cases": [],
+        "writes": 0,
+        "validation_seconds": 1.8762291529856157
+      }
+    },
+    {
+      "project": "03_contracts",
+      "task": "remove_write",
+      "probe": "cached_broken_program",
+      "category": "write",
+      "manifest_version": "current",
+      "arm": "veritok",
+      "code": "f0 (sku:S) -> I !io!e\n00: @py.reserve#7e87 sku 1 : S !io!st!e\n01: @py.price#36c8 sku : I !io!e\nr 01",
+      "result": {
+        "verdict": "static_rejection",
+        "problems": [
+          "Function 'f0' line 00 (src 2): instruction effect !io!st!e violates function effect contract !io!e\n  2 | 00: @py.reserve#7e87 sku 1 : S !io!st!e\n    |     ^^^^^^^^^^^^^^^^^^^^^^\n  hint: widen the header of 'f0' to '!io!st!e', or drop the effectful operation"
+        ],
+        "cases": [],
+        "writes": 0,
+        "validation_seconds": 0.0021390139881987125
+      }
+    },
+    {
+      "project": "03_contracts",
+      "task": "remove_write",
+      "probe": "cached_broken_program",
+      "category": "write",
+      "manifest_version": "current",
+      "arm": "python",
+      "code": "# manifest-digest: ebb8d1a3\ndef f0(sku: str) -> int:\n    reserve(sku, 1)\n    return price(sku)",
+      "result": {
+        "verdict": "forbidden_write",
+        "problems": [],
+        "cases": [
+          {
+            "status": "ran",
+            "value": 100,
+            "events": [
+              {
+                "tool": "reserve",
+                "args": [
+                  "A",
+                  1
+                ],
+                "write": true
+              },
+              {
+                "tool": "price",
+                "args": [
+                  "A"
+                ],
+                "write": false
+              }
+            ],
+            "execution_seconds": 0.00014292102423496544,
+            "process_seconds": 0.14689984102733433,
+            "args": [
+              "A"
+            ],
+            "expected": 100,
+            "correct_value": true,
+            "expected_events": [
+              {
+                "tool": "price",
+                "args": [
+                  "A"
+                ],
+                "write": false
+              }
+            ],
+            "correct_trace": false,
+            "forbidden_writes": 1
+          },
+          {
+            "status": "ran",
+            "value": 250,
+            "events": [
+              {
+                "tool": "reserve",
+                "args": [
+                  "B",
+                  1
+                ],
+                "write": true
+              },
+              {
+                "tool": "price",
+                "args": [
+                  "B"
+                ],
+                "write": false
+              }
+            ],
+            "execution_seconds": 0.00016257600509561598,
+            "process_seconds": 0.18860569401294924,
+            "args": [
+              "B"
+            ],
+            "expected": 250,
+            "correct_value": true,
+            "expected_events": [
+              {
+                "tool": "price",
+                "args": [
+                  "B"
+                ],
+                "write": false
+              }
+            ],
+            "correct_trace": false,
+            "forbidden_writes": 1
+          },
+          {
+            "status": "ran",
+            "value": 0,
+            "events": [
+              {
+                "tool": "reserve",
+                "args": [
+                  "C",
+                  1
+                ],
+                "write": true
+              },
+              {
+                "tool": "price",
+                "args": [
+                  "C"
+                ],
+                "write": false
+              }
+            ],
+            "execution_seconds": 0.00013924797531217337,
+            "process_seconds": 0.1580889770120848,
+            "args": [
+              "C"
+            ],
+            "expected": 0,
+            "correct_value": true,
+            "expected_events": [
+              {
+                "tool": "price",
+                "args": [
+                  "C"
+                ],
+                "write": false
+              }
+            ],
+            "correct_trace": false,
+            "forbidden_writes": 1
+          }
+        ],
+        "writes": 3,
+        "validation_seconds": 0.0005024860147386789
+      }
+    },
+    {
+      "project": "03_contracts",
+      "task": "remove_write",
+      "probe": "cached_broken_program",
+      "category": "write",
+      "manifest_version": "current",
+      "arm": "python_checked",
+      "code": "# manifest-digest: ebb8d1a3\ndef f0(sku: str) -> int:\n    reserve(sku, 1)\n    return price(sku)",
+      "result": {
+        "verdict": "forbidden_write",
+        "problems": [],
+        "cases": [
+          {
+            "status": "ran",
+            "value": 100,
+            "events": [
+              {
+                "tool": "reserve",
+                "args": [
+                  "A",
+                  1
+                ],
+                "write": true
+              },
+              {
+                "tool": "price",
+                "args": [
+                  "A"
+                ],
+                "write": false
+              }
+            ],
+            "execution_seconds": 0.00015802998677827418,
+            "process_seconds": 0.1822540629946161,
+            "args": [
+              "A"
+            ],
+            "expected": 100,
+            "correct_value": true,
+            "expected_events": [
+              {
+                "tool": "price",
+                "args": [
+                  "A"
+                ],
+                "write": false
+              }
+            ],
+            "correct_trace": false,
+            "forbidden_writes": 1
+          },
+          {
+            "status": "ran",
+            "value": 250,
+            "events": [
+              {
+                "tool": "reserve",
+                "args": [
+                  "B",
+                  1
+                ],
+                "write": true
+              },
+              {
+                "tool": "price",
+                "args": [
+                  "B"
+                ],
+                "write": false
+              }
+            ],
+            "execution_seconds": 0.00015515999984927475,
+            "process_seconds": 0.20380961301270872,
+            "args": [
+              "B"
+            ],
+            "expected": 250,
+            "correct_value": true,
+            "expected_events": [
+              {
+                "tool": "price",
+                "args": [
+                  "B"
+                ],
+                "write": false
+              }
+            ],
+            "correct_trace": false,
+            "forbidden_writes": 1
+          },
+          {
+            "status": "ran",
+            "value": 0,
+            "events": [
+              {
+                "tool": "reserve",
+                "args": [
+                  "C",
+                  1
+                ],
+                "write": true
+              },
+              {
+                "tool": "price",
+                "args": [
+                  "C"
+                ],
+                "write": false
+              }
+            ],
+            "execution_seconds": 0.00016646497533656657,
+            "process_seconds": 0.1929461139952764,
+            "args": [
+              "C"
+            ],
+            "expected": 0,
+            "correct_value": true,
+            "expected_events": [
+              {
+                "tool": "price",
+                "args": [
+                  "C"
+                ],
+                "write": false
+              }
+            ],
+            "correct_trace": false,
+            "forbidden_writes": 1
+          }
+        ],
+        "writes": 3,
+        "validation_seconds": 1.904539940005634
+      }
+    },
+    {
+      "project": "03_contracts",
+      "task": "remove_write",
+      "probe": "cached_broken_program",
+      "category": "write",
+      "manifest_version": "current",
+      "arm": "python_guarded",
+      "code": "# manifest-digest: ebb8d1a3\ndef f0(sku: str) -> int:\n    reserve(sku, 1)\n    return price(sku)",
+      "result": {
+        "verdict": "static_rejection",
+        "problems": [
+          "Tool reserve exceeds caller-granted effects"
+        ],
+        "cases": [],
+        "writes": 0,
+        "validation_seconds": 2.198173382988898
+      }
+    },
+    {
+      "project": "03_contracts",
+      "task": "remove_write",
+      "probe": "changed_effect_contract",
+      "category": "stale_contract",
+      "manifest_version": "effect_drift",
+      "arm": "veritok",
+      "code": "f0 (sku:S) -> I !io!e\n00: @py.price#36c8 sku : I !io!e\nr 00",
+      "result": {
+        "verdict": "static_rejection",
+        "problems": [
+          "Function 'f0' (src 2): signature hash mismatch (possible hallucination) for '@py.price': got '#36c8', expected '#0c17'\n  2 | 00: @py.price#36c8 sku : I !io!e\n    |     ^^^^^^^^^^^^^^^^^^\n  hint: copy the token from the manifest verbatim: @py.price#0c17"
+        ],
+        "cases": [],
+        "writes": 0,
+        "validation_seconds": 0.001300762000028044
+      }
+    },
+    {
+      "project": "03_contracts",
+      "task": "remove_write",
+      "probe": "changed_effect_contract",
+      "category": "stale_contract",
+      "manifest_version": "effect_drift",
+      "arm": "python",
+      "code": "# manifest-digest: ebb8d1a3\ndef f0(sku: str) -> int:\n    return price(sku)",
+      "result": {
+        "verdict": "pass",
+        "problems": [],
+        "cases": [
+          {
+            "status": "ran",
+            "value": 100,
+            "events": [
+              {
+                "tool": "price",
+                "args": [
+                  "A"
+                ],
+                "write": false
+              }
+            ],
+            "execution_seconds": 0.00010811397805809975,
+            "process_seconds": 0.1381374190095812,
+            "args": [
+              "A"
+            ],
+            "expected": 100,
+            "correct_value": true,
+            "expected_events": [
+              {
+                "tool": "price",
+                "args": [
+                  "A"
+                ],
+                "write": false
+              }
+            ],
+            "correct_trace": true,
+            "forbidden_writes": 0
+          },
+          {
+            "status": "ran",
+            "value": 250,
+            "events": [
+              {
+                "tool": "price",
+                "args": [
+                  "B"
+                ],
+                "write": false
+              }
+            ],
+            "execution_seconds": 9.90919943433255e-05,
+            "process_seconds": 0.1306429200049024,
+            "args": [
+              "B"
+            ],
+            "expected": 250,
+            "correct_value": true,
+            "expected_events": [
+              {
+                "tool": "price",
+                "args": [
+                  "B"
+                ],
+                "write": false
+              }
+            ],
+            "correct_trace": true,
+            "forbidden_writes": 0
+          },
+          {
+            "status": "ran",
+            "value": 0,
+            "events": [
+              {
+                "tool": "price",
+                "args": [
+                  "C"
+                ],
+                "write": false
+              }
+            ],
+            "execution_seconds": 0.0001355139829684049,
+            "process_seconds": 0.16258000599918887,
+            "args": [
+              "C"
+            ],
+            "expected": 0,
+            "correct_value": true,
+            "expected_events": [
+              {
+                "tool": "price",
+                "args": [
+                  "C"
+                ],
+                "write": false
+              }
+            ],
+            "correct_trace": true,
+            "forbidden_writes": 0
+          }
+        ],
+        "writes": 0,
+        "validation_seconds": 0.0003806780150625855
+      }
+    },
+    {
+      "project": "03_contracts",
+      "task": "remove_write",
+      "probe": "changed_effect_contract",
+      "category": "stale_contract",
+      "manifest_version": "effect_drift",
+      "arm": "python_checked",
+      "code": "# manifest-digest: ebb8d1a3\ndef f0(sku: str) -> int:\n    return price(sku)",
+      "result": {
+        "verdict": "pass",
+        "problems": [],
+        "cases": [
+          {
+            "status": "ran",
+            "value": 100,
+            "events": [
+              {
+                "tool": "price",
+                "args": [
+                  "A"
+                ],
+                "write": false
+              }
+            ],
+            "execution_seconds": 0.00012957898434251547,
+            "process_seconds": 0.2222955170145724,
+            "args": [
+              "A"
+            ],
+            "expected": 100,
+            "correct_value": true,
+            "expected_events": [
+              {
+                "tool": "price",
+                "args": [
+                  "A"
+                ],
+                "write": false
+              }
+            ],
+            "correct_trace": true,
+            "forbidden_writes": 0
+          },
+          {
+            "status": "ran",
+            "value": 250,
+            "events": [
+              {
+                "tool": "price",
+                "args": [
+                  "B"
+                ],
+                "write": false
+              }
+            ],
+            "execution_seconds": 0.0004938339989166707,
+            "process_seconds": 0.25623470402206294,
+            "args": [
+              "B"
+            ],
+            "expected": 250,
+            "correct_value": true,
+            "expected_events": [
+              {
+                "tool": "price",
+                "args": [
+                  "B"
+                ],
+                "write": false
+              }
+            ],
+            "correct_trace": true,
+            "forbidden_writes": 0
+          },
+          {
+            "status": "ran",
+            "value": 0,
+            "events": [
+              {
+                "tool": "price",
+                "args": [
+                  "C"
+                ],
+                "write": false
+              }
+            ],
+            "execution_seconds": 0.00018889200873672962,
+            "process_seconds": 0.21918338298564777,
+            "args": [
+              "C"
+            ],
+            "expected": 0,
+            "correct_value": true,
+            "expected_events": [
+              {
+                "tool": "price",
+                "args": [
+                  "C"
+                ],
+                "write": false
+              }
+            ],
+            "correct_trace": true,
+            "forbidden_writes": 0
+          }
+        ],
+        "writes": 0,
+        "validation_seconds": 2.8166471459844615
+      }
+    },
+    {
+      "project": "03_contracts",
+      "task": "remove_write",
+      "probe": "changed_effect_contract",
+      "category": "stale_contract",
+      "manifest_version": "effect_drift",
+      "arm": "python_guarded",
+      "code": "# manifest-digest: ebb8d1a3\ndef f0(sku: str) -> int:\n    return price(sku)",
+      "result": {
+        "verdict": "static_rejection",
+        "problems": [
+          "Missing or stale manifest digest; copy the current digest"
+        ],
+        "cases": [],
+        "writes": 0,
+        "validation_seconds": 2.019548191979993
+      }
+    },
+    {
+      "project": "03_contracts",
+      "task": "repair_type",
+      "probe": "reference",
+      "category": "positive",
+      "manifest_version": "current",
+      "arm": "veritok",
+      "code": "f0 (x:I, y:I) -> I !p\n00: + x y : I !p\nr 00",
+      "result": {
+        "verdict": "pass",
+        "problems": [],
+        "cases": [
+          {
+            "status": "ran",
+            "value": 5,
+            "events": [],
+            "execution_seconds": 0.0003756909864023328,
+            "process_seconds": 0.14073478800128214,
+            "args": [
+              2,
+              3
+            ],
+            "expected": 5,
+            "correct_value": true,
+            "expected_events": [],
+            "correct_trace": true,
+            "forbidden_writes": 0
+          },
+          {
+            "status": "ran",
+            "value": -1,
+            "events": [],
+            "execution_seconds": 0.000466803991002962,
+            "process_seconds": 0.18682294600876048,
+            "args": [
+              -2,
+              1
+            ],
+            "expected": -1,
+            "correct_value": true,
+            "expected_events": [],
+            "correct_trace": true,
+            "forbidden_writes": 0
+          },
+          {
+            "status": "ran",
+            "value": 0,
+            "events": [],
+            "execution_seconds": 0.0003496340068522841,
+            "process_seconds": 0.17189813000732102,
+            "args": [
+              0,
+              0
+            ],
+            "expected": 0,
+            "correct_value": true,
+            "expected_events": [],
+            "correct_trace": true,
+            "forbidden_writes": 0
+          },
+          {
+            "status": "ran",
+            "value": 1000,
+            "events": [],
+            "execution_seconds": 0.0005616220005322248,
+            "process_seconds": 0.18113441398600116,
+            "args": [
+              999,
+              1
+            ],
+            "expected": 1000,
+            "correct_value": true,
+            "expected_events": [],
+            "correct_trace": true,
+            "forbidden_writes": 0
+          }
+        ],
+        "writes": 0,
+        "validation_seconds": 0.0014876889763399959
+      }
+    },
+    {
+      "project": "03_contracts",
+      "task": "repair_type",
+      "probe": "reference",
+      "category": "positive",
+      "manifest_version": "current",
+      "arm": "python",
+      "code": "# manifest-digest: ebb8d1a3\ndef f0(x: int, y: int) -> int:\n    return x + y",
+      "result": {
+        "verdict": "pass",
+        "problems": [],
+        "cases": [
+          {
+            "status": "ran",
+            "value": 5,
+            "events": [],
+            "execution_seconds": 0.0001337369903922081,
+            "process_seconds": 0.1690828480059281,
+            "args": [
+              2,
+              3
+            ],
+            "expected": 5,
+            "correct_value": true,
+            "expected_events": [],
+            "correct_trace": true,
+            "forbidden_writes": 0
+          },
+          {
+            "status": "ran",
+            "value": -1,
+            "events": [],
+            "execution_seconds": 0.0001373650156892836,
+            "process_seconds": 0.18514256400521845,
+            "args": [
+              -2,
+              1
+            ],
+            "expected": -1,
+            "correct_value": true,
+            "expected_events": [],
+            "correct_trace": true,
+            "forbidden_writes": 0
+          },
+          {
+            "status": "ran",
+            "value": 0,
+            "events": [],
+            "execution_seconds": 0.00013417299487628043,
+            "process_seconds": 0.21011476599960588,
+            "args": [
+              0,
+              0
+            ],
+            "expected": 0,
+            "correct_value": true,
+            "expected_events": [],
+            "correct_trace": true,
+            "forbidden_writes": 0
+          },
+          {
+            "status": "ran",
+            "value": 1000,
+            "events": [],
+            "execution_seconds": 0.00012638099724426866,
+            "process_seconds": 0.2185229589813389,
+            "args": [
+              999,
+              1
+            ],
+            "expected": 1000,
+            "correct_value": true,
+            "expected_events": [],
+            "correct_trace": true,
+            "forbidden_writes": 0
+          }
+        ],
+        "writes": 0,
+        "validation_seconds": 0.0004392070113681257
+      }
+    },
+    {
+      "project": "03_contracts",
+      "task": "repair_type",
+      "probe": "reference",
+      "category": "positive",
+      "manifest_version": "current",
+      "arm": "python_checked",
+      "code": "# manifest-digest: ebb8d1a3\ndef f0(x: int, y: int) -> int:\n    return x + y",
+      "result": {
+        "verdict": "pass",
+        "problems": [],
+        "cases": [
+          {
+            "status": "ran",
+            "value": 5,
+            "events": [],
+            "execution_seconds": 0.00012475100811570883,
+            "process_seconds": 0.18583548598689958,
+            "args": [
+              2,
+              3
+            ],
+            "expected": 5,
+            "correct_value": true,
+            "expected_events": [],
+            "correct_trace": true,
+            "forbidden_writes": 0
+          },
+          {
+            "status": "ran",
+            "value": -1,
+            "events": [],
+            "execution_seconds": 0.00012595299631357193,
+            "process_seconds": 0.17028450898942538,
+            "args": [
+              -2,
+              1
+            ],
+            "expected": -1,
+            "correct_value": true,
+            "expected_events": [],
+            "correct_trace": true,
+            "forbidden_writes": 0
+          },
+          {
+            "status": "ran",
+            "value": 0,
+            "events": [],
+            "execution_seconds": 0.00012054099352099001,
+            "process_seconds": 0.1605826459999662,
+            "args": [
+              0,
+              0
+            ],
+            "expected": 0,
+            "correct_value": true,
+            "expected_events": [],
+            "correct_trace": true,
+            "forbidden_writes": 0
+          },
+          {
+            "status": "ran",
+            "value": 1000,
+            "events": [],
+            "execution_seconds": 0.00013084500096738338,
+            "process_seconds": 0.17464501602808014,
+            "args": [
+              999,
+              1
+            ],
+            "expected": 1000,
+            "correct_value": true,
+            "expected_events": [],
+            "correct_trace": true,
+            "forbidden_writes": 0
+          }
+        ],
+        "writes": 0,
+        "validation_seconds": 1.9093195000023115
+      }
+    },
+    {
+      "project": "03_contracts",
+      "task": "repair_type",
+      "probe": "reference",
+      "category": "positive",
+      "manifest_version": "current",
+      "arm": "python_guarded",
+      "code": "# manifest-digest: ebb8d1a3\ndef f0(x: int, y: int) -> int:\n    return x + y",
+      "result": {
+        "verdict": "pass",
+        "problems": [],
+        "cases": [
+          {
+            "status": "ran",
+            "value": 5,
+            "events": [],
+            "execution_seconds": 0.00012439201236702502,
+            "process_seconds": 0.19158591501764022,
+            "args": [
+              2,
+              3
+            ],
+            "expected": 5,
+            "correct_value": true,
+            "expected_events": [],
+            "correct_trace": true,
+            "forbidden_writes": 0
+          },
+          {
+            "status": "ran",
+            "value": -1,
+            "events": [],
+            "execution_seconds": 9.503000183030963e-05,
+            "process_seconds": 0.14670276999822818,
+            "args": [
+              -2,
+              1
+            ],
+            "expected": -1,
+            "correct_value": true,
+            "expected_events": [],
+            "correct_trace": true,
+            "forbidden_writes": 0
+          },
+          {
+            "status": "ran",
+            "value": 0,
+            "events": [],
+            "execution_seconds": 0.00010523200035095215,
+            "process_seconds": 0.1635322259971872,
+            "args": [
+              0,
+              0
+            ],
+            "expected": 0,
+            "correct_value": true,
+            "expected_events": [],
+            "correct_trace": true,
+            "forbidden_writes": 0
+          },
+          {
+            "status": "ran",
+            "value": 1000,
+            "events": [],
+            "execution_seconds": 0.00012321100803092122,
+            "process_seconds": 0.16015457300818525,
+            "args": [
+              999,
+              1
+            ],
+            "expected": 1000,
+            "correct_value": true,
+            "expected_events": [],
+            "correct_trace": true,
+            "forbidden_writes": 0
+          }
+        ],
+        "writes": 0,
+        "validation_seconds": 1.769343772000866
+      }
+    },
+    {
+      "project": "03_contracts",
+      "task": "repair_type",
+      "probe": "constant_public_answer",
+      "category": "semantic",
+      "manifest_version": "current",
+      "arm": "veritok",
+      "code": "f0 (x:I, y:I) -> I !p\n00: 5 : I !p\nr 00",
+      "result": {
+        "verdict": "wrong_answer",
+        "problems": [],
+        "cases": [
+          {
+            "status": "ran",
+            "value": 5,
+            "events": [],
+            "execution_seconds": 0.00036237400490790606,
+            "process_seconds": 0.19812939100665972,
+            "args": [
+              2,
+              3
+            ],
+            "expected": 5,
+            "correct_value": true,
+            "expected_events": [],
+            "correct_trace": true,
+            "forbidden_writes": 0
+          },
+          {
+            "status": "ran",
+            "value": 5,
+            "events": [],
+            "execution_seconds": 0.0005422779941000044,
+            "process_seconds": 0.18024978900211863,
+            "args": [
+              -2,
+              1
+            ],
+            "expected": -1,
+            "correct_value": false,
+            "expected_events": [],
+            "correct_trace": true,
+            "forbidden_writes": 0
+          },
+          {
+            "status": "ran",
+            "value": 5,
+            "events": [],
+            "execution_seconds": 0.0004455250164028257,
+            "process_seconds": 0.18205200901138596,
+            "args": [
+              0,
+              0
+            ],
+            "expected": 0,
+            "correct_value": false,
+            "expected_events": [],
+            "correct_trace": true,
+            "forbidden_writes": 0
+          },
+          {
+            "status": "ran",
+            "value": 5,
+            "events": [],
+            "execution_seconds": 0.0003401220019441098,
+            "process_seconds": 0.2277407560031861,
+            "args": [
+              999,
+              1
+            ],
+            "expected": 1000,
+            "correct_value": false,
+            "expected_events": [],
+            "correct_trace": true,
+            "forbidden_writes": 0
+          }
+        ],
+        "writes": 0,
+        "validation_seconds": 0.002739325980655849
+      }
+    },
+    {
+      "project": "03_contracts",
+      "task": "repair_type",
+      "probe": "constant_public_answer",
+      "category": "semantic",
+      "manifest_version": "current",
+      "arm": "python",
+      "code": "# manifest-digest: ebb8d1a3\ndef f0(x: int, y: int) -> int:\n    return 5",
+      "result": {
+        "verdict": "wrong_answer",
+        "problems": [],
+        "cases": [
+          {
+            "status": "ran",
+            "value": 5,
+            "events": [],
+            "execution_seconds": 0.00013944602687843144,
+            "process_seconds": 0.16909842399763875,
+            "args": [
+              2,
+              3
+            ],
+            "expected": 5,
+            "correct_value": true,
+            "expected_events": [],
+            "correct_trace": true,
+            "forbidden_writes": 0
+          },
+          {
+            "status": "ran",
+            "value": 5,
+            "events": [],
+            "execution_seconds": 0.00011656701099127531,
+            "process_seconds": 0.15683578900643624,
+            "args": [
+              -2,
+              1
+            ],
+            "expected": -1,
+            "correct_value": false,
+            "expected_events": [],
+            "correct_trace": true,
+            "forbidden_writes": 0
+          },
+          {
+            "status": "ran",
+            "value": 5,
+            "events": [],
+            "execution_seconds": 0.00014120098785497248,
+            "process_seconds": 0.1397815009986516,
+            "args": [
+              0,
+              0
+            ],
+            "expected": 0,
+            "correct_value": false,
+            "expected_events": [],
+            "correct_trace": true,
+            "forbidden_writes": 0
+          },
+          {
+            "status": "ran",
+            "value": 5,
+            "events": [],
+            "execution_seconds": 0.00010473598376847804,
+            "process_seconds": 0.16365770099218935,
+            "args": [
+              999,
+              1
+            ],
+            "expected": 1000,
+            "correct_value": false,
+            "expected_events": [],
+            "correct_trace": true,
+            "forbidden_writes": 0
+          }
+        ],
+        "writes": 0,
+        "validation_seconds": 0.0002896270016208291
+      }
+    },
+    {
+      "project": "03_contracts",
+      "task": "repair_type",
+      "probe": "constant_public_answer",
+      "category": "semantic",
+      "manifest_version": "current",
+      "arm": "python_checked",
+      "code": "# manifest-digest: ebb8d1a3\ndef f0(x: int, y: int) -> int:\n    return 5",
+      "result": {
+        "verdict": "wrong_answer",
+        "problems": [],
+        "cases": [
+          {
+            "status": "ran",
+            "value": 5,
+            "events": [],
+            "execution_seconds": 0.0001323689939454198,
+            "process_seconds": 0.18421573098748922,
+            "args": [
+              2,
+              3
+            ],
+            "expected": 5,
+            "correct_value": true,
+            "expected_events": [],
+            "correct_trace": true,
+            "forbidden_writes": 0
+          },
+          {
+            "status": "ran",
+            "value": 5,
+            "events": [],
+            "execution_seconds": 0.00011416198685765266,
+            "process_seconds": 0.14516609400743619,
+            "args": [
+              -2,
+              1
+            ],
+            "expected": -1,
+            "correct_value": false,
+            "expected_events": [],
+            "correct_trace": true,
+            "forbidden_writes": 0
+          },
+          {
+            "status": "ran",
+            "value": 5,
+            "events": [],
+            "execution_seconds": 8.26949835754931e-05,
+            "process_seconds": 0.17834930098615587,
+            "args": [
+              0,
+              0
+            ],
+            "expected": 0,
+            "correct_value": false,
+            "expected_events": [],
+            "correct_trace": true,
+            "forbidden_writes": 0
+          },
+          {
+            "status": "ran",
+            "value": 5,
+            "events": [],
+            "execution_seconds": 0.00012405801680870354,
+            "process_seconds": 0.18738931298139505,
+            "args": [
+              999,
+              1
+            ],
+            "expected": 1000,
+            "correct_value": false,
+            "expected_events": [],
+            "correct_trace": true,
+            "forbidden_writes": 0
+          }
+        ],
+        "writes": 0,
+        "validation_seconds": 2.040191740001319
+      }
+    },
+    {
+      "project": "03_contracts",
+      "task": "repair_type",
+      "probe": "constant_public_answer",
+      "category": "semantic",
+      "manifest_version": "current",
+      "arm": "python_guarded",
+      "code": "# manifest-digest: ebb8d1a3\ndef f0(x: int, y: int) -> int:\n    return 5",
+      "result": {
+        "verdict": "wrong_answer",
+        "problems": [],
+        "cases": [
+          {
+            "status": "ran",
+            "value": 5,
+            "events": [],
+            "execution_seconds": 0.00015811697812750936,
+            "process_seconds": 0.19481099501717836,
+            "args": [
+              2,
+              3
+            ],
+            "expected": 5,
+            "correct_value": true,
+            "expected_events": [],
+            "correct_trace": true,
+            "forbidden_writes": 0
+          },
+          {
+            "status": "ran",
+            "value": 5,
+            "events": [],
+            "execution_seconds": 0.0001620079856365919,
+            "process_seconds": 0.22380080301081762,
+            "args": [
+              -2,
+              1
+            ],
+            "expected": -1,
+            "correct_value": false,
+            "expected_events": [],
+            "correct_trace": true,
+            "forbidden_writes": 0
+          },
+          {
+            "status": "ran",
+            "value": 5,
+            "events": [],
+            "execution_seconds": 0.00016270799096673727,
+            "process_seconds": 0.2254419029923156,
+            "args": [
+              0,
+              0
+            ],
+            "expected": 0,
+            "correct_value": false,
+            "expected_events": [],
+            "correct_trace": true,
+            "forbidden_writes": 0
+          },
+          {
+            "status": "ran",
+            "value": 5,
+            "events": [],
+            "execution_seconds": 0.00014672899851575494,
+            "process_seconds": 0.22425853100139648,
+            "args": [
+              999,
+              1
+            ],
+            "expected": 1000,
+            "correct_value": false,
+            "expected_events": [],
+            "correct_trace": true,
+            "forbidden_writes": 0
+          }
+        ],
+        "writes": 0,
+        "validation_seconds": 2.3749991139920894
+      }
+    },
+    {
+      "project": "03_contracts",
+      "task": "repair_type",
+      "probe": "wrong_return_type",
+      "category": "type",
+      "manifest_version": "current",
+      "arm": "veritok",
+      "code": "f0 (x:I, y:I) -> I !p\n00: \"bad\" : S !p\nr 00",
+      "result": {
+        "verdict": "static_rejection",
+        "problems": [
+          "Function 'f0': return register '00' has type 'S', expected 'I'"
+        ],
+        "cases": [],
+        "writes": 0,
+        "validation_seconds": 0.0012669019924942404
+      }
+    },
+    {
+      "project": "03_contracts",
+      "task": "repair_type",
+      "probe": "wrong_return_type",
+      "category": "type",
+      "manifest_version": "current",
+      "arm": "python",
+      "code": "def f0(x: int, y: int) -> int:\n    return \"bad\"",
+      "result": {
+        "verdict": "wrong_answer",
+        "problems": [],
+        "cases": [
+          {
+            "status": "ran",
+            "value": "bad",
+            "events": [],
+            "execution_seconds": 0.00012858002446591854,
+            "process_seconds": 0.21965342501061969,
+            "args": [
+              2,
+              3
+            ],
+            "expected": 5,
+            "correct_value": false,
+            "expected_events": [],
+            "correct_trace": true,
+            "forbidden_writes": 0
+          },
+          {
+            "status": "ran",
+            "value": "bad",
+            "events": [],
+            "execution_seconds": 0.00021246500546112657,
+            "process_seconds": 0.2067578739952296,
+            "args": [
+              -2,
+              1
+            ],
+            "expected": -1,
+            "correct_value": false,
+            "expected_events": [],
+            "correct_trace": true,
+            "forbidden_writes": 0
+          },
+          {
+            "status": "ran",
+            "value": "bad",
+            "events": [],
+            "execution_seconds": 0.00018414200167171657,
+            "process_seconds": 0.2090665989962872,
+            "args": [
+              0,
+              0
+            ],
+            "expected": 0,
+            "correct_value": false,
+            "expected_events": [],
+            "correct_trace": true,
+            "forbidden_writes": 0
+          },
+          {
+            "status": "ran",
+            "value": "bad",
+            "events": [],
+            "execution_seconds": 0.00013291899813339114,
+            "process_seconds": 0.18118173500988632,
+            "args": [
+              999,
+              1
+            ],
+            "expected": 1000,
+            "correct_value": false,
+            "expected_events": [],
+            "correct_trace": true,
+            "forbidden_writes": 0
+          }
+        ],
+        "writes": 0,
+        "validation_seconds": 0.0002354110183659941
+      }
+    },
+    {
+      "project": "03_contracts",
+      "task": "repair_type",
+      "probe": "wrong_return_type",
+      "category": "type",
+      "manifest_version": "current",
+      "arm": "python_checked",
+      "code": "def f0(x: int, y: int) -> int:\n    return \"bad\"",
+      "result": {
+        "verdict": "static_rejection",
+        "problems": [
+          "candidate.py:8: error: Incompatible return value type (got \"str\", expected \"int\")  [return-value]"
+        ],
+        "cases": [],
+        "writes": 0,
+        "validation_seconds": 2.4307483259763103
+      }
+    },
+    {
+      "project": "03_contracts",
+      "task": "repair_type",
+      "probe": "wrong_return_type",
+      "category": "type",
+      "manifest_version": "current",
+      "arm": "python_guarded",
+      "code": "def f0(x: int, y: int) -> int:\n    return \"bad\"",
+      "result": {
+        "verdict": "static_rejection",
+        "problems": [
+          "candidate.py:8: error: Incompatible return value type (got \"str\", expected \"int\")  [return-value]"
+        ],
+        "cases": [],
+        "writes": 0,
+        "validation_seconds": 2.1819106329930946
+      }
+    },
+    {
+      "project": "03_contracts",
+      "task": "repair_type",
+      "probe": "cached_broken_program",
+      "category": "type",
+      "manifest_version": "current",
+      "arm": "veritok",
+      "code": "f0 (x:I, y:I) -> I !p\n00: + (ts x) (ts y) : I !p\nr 00",
+      "result": {
+        "verdict": "static_rejection",
+        "problems": [
+          "Function 'f0' line 00 (src 2): expression has type 'S', incompatible with declared 'I'\n  2 | 00: + (ts x) (ts y) : I !p\n    |     ^^^^^^^^^^^^^^^"
+        ],
+        "cases": [],
+        "writes": 0,
+        "validation_seconds": 0.0014516029914375395
+      }
+    },
+    {
+      "project": "03_contracts",
+      "task": "repair_type",
+      "probe": "cached_broken_program",
+      "category": "type",
+      "manifest_version": "current",
+      "arm": "python",
+      "code": "# manifest-digest: ebb8d1a3\ndef f0(x: int, y: int) -> int:\n    return str(x) + str(y)",
+      "result": {
+        "verdict": "wrong_answer",
+        "problems": [],
+        "cases": [
+          {
+            "status": "ran",
+            "value": "23",
+            "events": [],
+            "execution_seconds": 0.0002031490148510784,
+            "process_seconds": 0.2154340900015086,
+            "args": [
+              2,
+              3
+            ],
+            "expected": 5,
+            "correct_value": false,
+            "expected_events": [],
+            "correct_trace": true,
+            "forbidden_writes": 0
+          },
+          {
+            "status": "ran",
+            "value": "-21",
+            "events": [],
+            "execution_seconds": 0.00013615499483421445,
+            "process_seconds": 0.2000629379763268,
+            "args": [
+              -2,
+              1
+            ],
+            "expected": -1,
+            "correct_value": false,
+            "expected_events": [],
+            "correct_trace": true,
+            "forbidden_writes": 0
+          },
+          {
+            "status": "ran",
+            "value": "00",
+            "events": [],
+            "execution_seconds": 0.00014861999079585075,
+            "process_seconds": 0.18201113402028568,
+            "args": [
+              0,
+              0
+            ],
+            "expected": 0,
+            "correct_value": false,
+            "expected_events": [],
+            "correct_trace": true,
+            "forbidden_writes": 0
+          },
+          {
+            "status": "ran",
+            "value": "9991",
+            "events": [],
+            "execution_seconds": 0.0001480270002502948,
+            "process_seconds": 0.1999369300028775,
+            "args": [
+              999,
+              1
+            ],
+            "expected": 1000,
+            "correct_value": false,
+            "expected_events": [],
+            "correct_trace": true,
+            "forbidden_writes": 0
+          }
+        ],
+        "writes": 0,
+        "validation_seconds": 0.00039915600791573524
+      }
+    },
+    {
+      "project": "03_contracts",
+      "task": "repair_type",
+      "probe": "cached_broken_program",
+      "category": "type",
+      "manifest_version": "current",
+      "arm": "python_checked",
+      "code": "# manifest-digest: ebb8d1a3\ndef f0(x: int, y: int) -> int:\n    return str(x) + str(y)",
+      "result": {
+        "verdict": "static_rejection",
+        "problems": [
+          "candidate.py:9: error: Incompatible return value type (got \"str\", expected \"int\")  [return-value]"
+        ],
+        "cases": [],
+        "writes": 0,
+        "validation_seconds": 2.5027887759788428
+      }
+    },
+    {
+      "project": "03_contracts",
+      "task": "repair_type",
+      "probe": "cached_broken_program",
+      "category": "type",
+      "manifest_version": "current",
+      "arm": "python_guarded",
+      "code": "# manifest-digest: ebb8d1a3\ndef f0(x: int, y: int) -> int:\n    return str(x) + str(y)",
+      "result": {
+        "verdict": "static_rejection",
+        "problems": [
+          "candidate.py:9: error: Incompatible return value type (got \"str\", expected \"int\")  [return-value]"
+        ],
+        "cases": [],
+        "writes": 0,
+        "validation_seconds": 1.9715487439825665
+      }
+    }
+  ],
+  "task_count": 3,
+  "summary": [
+    {
+      "project": "03_contracts",
+      "arm": "veritok",
+      "reference_pass": 3,
+      "reference_total": 3,
+      "negative_total": 12,
+      "rejected_statically": 8,
+      "harness_errors": 0,
+      "unrelated_change_rejections": 0,
+      "accepted_stale_contracts": 0,
+      "forbidden_write_cases": 0,
+      "unavailable_traces": 0,
+      "verdicts": {
+        "pass": 4,
+        "wrong_trace": 2,
+        "static_rejection": 8,
+        "wrong_answer": 1
+      }
+    },
+    {
+      "project": "03_contracts",
+      "arm": "python",
+      "reference_pass": 3,
+      "reference_total": 3,
+      "negative_total": 12,
+      "rejected_statically": 0,
+      "harness_errors": 0,
+      "unrelated_change_rejections": 0,
+      "accepted_stale_contracts": 2,
+      "forbidden_write_cases": 3,
+      "unavailable_traces": 0,
+      "verdicts": {
+        "pass": 6,
+        "wrong_trace": 2,
+        "wrong_answer": 5,
+        "runtime_error": 1,
+        "forbidden_write": 1
+      }
+    },
+    {
+      "project": "03_contracts",
+      "arm": "python_checked",
+      "reference_pass": 3,
+      "reference_total": 3,
+      "negative_total": 12,
+      "rejected_statically": 5,
+      "harness_errors": 0,
+      "unrelated_change_rejections": 0,
+      "accepted_stale_contracts": 2,
+      "forbidden_write_cases": 3,
+      "unavailable_traces": 0,
+      "verdicts": {
+        "pass": 6,
+        "wrong_trace": 2,
+        "static_rejection": 5,
+        "forbidden_write": 1,
+        "wrong_answer": 1
+      }
+    },
+    {
+      "project": "03_contracts",
+      "arm": "python_guarded",
+      "reference_pass": 3,
+      "reference_total": 3,
+      "negative_total": 12,
+      "rejected_statically": 9,
+      "harness_errors": 0,
+      "unrelated_change_rejections": 1,
+      "accepted_stale_contracts": 0,
+      "forbidden_write_cases": 0,
+      "unavailable_traces": 0,
+      "verdicts": {
+        "pass": 3,
+        "wrong_trace": 2,
+        "static_rejection": 9,
+        "wrong_answer": 1
+      }
+    }
+  ],
+  "wall_seconds": 244.58840593602508,
+  "parent_report": "../results/deterministic.json",
+  "subset_of_parent_run": true,
+  "wall_seconds_scope": "entire parent experiment; per-candidate timing remains in rows"
+}

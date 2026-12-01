@@ -1,0 +1,12 @@
+{
+  "id": "evaluation-v1",
+  "role": "evaluation_only",
+  "development_suite": "legacy-nine-scenarios",
+  "task_count": 9,
+  "hidden_case_count": 27,
+  "files": {
+    "tasks.json": "8aba0431598b4a581b6b478ab865c59bc6559ac65766ca6060b72f4e7e71d7f3",
+    "grading.json": "f1affd72af92862eb5b5e6eaf0492993fd89fc325898b1c84e8b0a3297232747"
+  },
+  "protocol": "No reference solutions. Generation and public-example repair must finish for every arm before grading.json is opened. Do not tune prompts or diagnostics using this suite; create a new evaluation version after exposure."
+}

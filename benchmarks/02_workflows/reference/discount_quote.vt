@@ -1,0 +1,5 @@
+f0 (sku:S, qty:I, pct:I) -> I !io!e
+00: @py.price#36c8 sku : I !io!e
+01: * 00 qty : I !p
+02: @py.discount#3357 01 pct=pct : I !p
+r 02

@@ -1,0 +1,5 @@
+f0 (sku:S, qty:I, total:I) -> S !io!st!e
+00: @py.reserve#7e87 sku qty : S !io!st!e
+01: @py.charge#466a total : S !io!st!e
+02: jn [00, 01] "|" : S !p
+r 02

@@ -1,0 +1,83 @@
+GENERATING compare_prices veritok repeat=0 attempt=1 shared=False
+PUBLIC compare_prices veritok: static_rejection
+GENERATING compare_prices veritok repeat=0 attempt=2 shared=False
+PUBLIC compare_prices veritok: static_rejection
+GENERATING initials_join python_contracts repeat=0 attempt=1 shared=False
+PUBLIC initials_join python_contracts: wrong_answer
+GENERATING initials_join python_contracts repeat=0 attempt=2 shared=False
+PUBLIC initials_join python_contracts: stalled
+GENERATING remove_reservation veritok repeat=0 attempt=1 shared=False
+PUBLIC remove_reservation veritok: pass
+GENERATING positive_net python_contracts repeat=0 attempt=1 shared=False
+PUBLIC positive_net python_contracts: static_rejection
+GENERATING positive_net python_contracts repeat=0 attempt=2 shared=False
+PUBLIC positive_net python_contracts: static_rejection
+GENERATING positive_net python_checked repeat=0 attempt=1 shared=True
+PUBLIC positive_net python_checked: static_rejection
+GENERATING positive_net python_checked repeat=0 attempt=2 shared=False
+PUBLIC positive_net python_checked: static_rejection
+GENERATING repair_shipping_type python_checked repeat=0 attempt=1 shared=False
+PUBLIC repair_shipping_type python_checked: pass
+GENERATING discount_delivery python_contracts repeat=0 attempt=1 shared=False
+PUBLIC discount_delivery python_contracts: static_rejection
+GENERATING discount_delivery python_contracts repeat=0 attempt=2 shared=False
+PUBLIC discount_delivery python_contracts: pass
+GENERATING migrate_discount_input veritok repeat=0 attempt=1 shared=False
+PUBLIC migrate_discount_input veritok: pass
+GENERATING repair_shipping_type python_contracts repeat=0 attempt=1 shared=True
+PUBLIC repair_shipping_type python_contracts: pass
+GENERATING migrate_discount_input python_checked repeat=0 attempt=1 shared=False
+PUBLIC migrate_discount_input python_checked: pass
+GENERATING discount_delivery python_checked repeat=0 attempt=1 shared=True
+PUBLIC discount_delivery python_checked: pass
+GENERATING repair_shipping_type veritok repeat=0 attempt=1 shared=False
+PUBLIC repair_shipping_type veritok: pass
+GENERATING reservation_label veritok repeat=0 attempt=1 shared=False
+PUBLIC reservation_label veritok: no_code
+GENERATING reservation_label veritok repeat=0 attempt=2 shared=False
+PUBLIC reservation_label veritok: no_code
+GENERATING remove_reservation python_contracts repeat=0 attempt=1 shared=False
+PUBLIC remove_reservation python_contracts: static_rejection
+GENERATING remove_reservation python_contracts repeat=0 attempt=2 shared=False
+PUBLIC remove_reservation python_contracts: pass
+GENERATING clamped_sum veritok repeat=0 attempt=1 shared=False
+PUBLIC clamped_sum veritok: static_rejection
+GENERATING clamped_sum veritok repeat=0 attempt=2 shared=False
+PUBLIC clamped_sum veritok: stalled
+GENERATING positive_net veritok repeat=0 attempt=1 shared=False
+PUBLIC positive_net veritok: static_rejection
+GENERATING positive_net veritok repeat=0 attempt=2 shared=False
+PUBLIC positive_net veritok: static_rejection
+GENERATING reservation_label python_checked repeat=0 attempt=1 shared=False
+PUBLIC reservation_label python_checked: pass
+GENERATING remove_reservation python_checked repeat=0 attempt=1 shared=True
+PUBLIC remove_reservation python_checked: pass
+GENERATING compare_prices python_contracts repeat=0 attempt=1 shared=False
+PUBLIC compare_prices python_contracts: static_rejection
+GENERATING compare_prices python_contracts repeat=0 attempt=2 shared=False
+PUBLIC compare_prices python_contracts: pass
+GENERATING initials_join veritok repeat=0 attempt=1 shared=False
+PUBLIC initials_join veritok: no_code
+GENERATING initials_join veritok repeat=0 attempt=2 shared=False
+PUBLIC initials_join veritok: static_rejection
+GENERATING reservation_label python_contracts repeat=0 attempt=1 shared=True
+PUBLIC reservation_label python_contracts: static_rejection
+GENERATING reservation_label python_contracts repeat=0 attempt=2 shared=False
+PUBLIC reservation_label python_contracts: pass
+GENERATING clamped_sum python_contracts repeat=0 attempt=1 shared=False
+PUBLIC clamped_sum python_contracts: pass
+GENERATING clamped_sum python_checked repeat=0 attempt=1 shared=True
+PUBLIC clamped_sum python_checked: pass
+GENERATING migrate_discount_input python_contracts repeat=0 attempt=1 shared=True
+PUBLIC migrate_discount_input python_contracts: pass
+GENERATING discount_delivery veritok repeat=0 attempt=1 shared=False
+PUBLIC discount_delivery veritok: static_rejection
+GENERATING discount_delivery veritok repeat=0 attempt=2 shared=False
+PUBLIC discount_delivery veritok: static_rejection
+GENERATING initials_join python_checked repeat=0 attempt=1 shared=True
+PUBLIC initials_join python_checked: wrong_answer
+GENERATING initials_join python_checked repeat=0 attempt=2 shared=False
+PUBLIC initials_join python_checked: stalled
+GENERATING compare_prices python_checked repeat=0 attempt=1 shared=True
+PUBLIC compare_prices python_checked: pass
+Report: benchmarks/results/step-11-evaluation-v1.json

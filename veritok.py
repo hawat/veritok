@@ -15,11 +15,15 @@ from __future__ import annotations
 import difflib
 import hashlib
 import inspect
+import json
+import math
 import re
 import sys
 import time
 import types
-from dataclasses import dataclass
+from contextvars import ContextVar
+from collections.abc import Mapping
+from dataclasses import dataclass, field, fields as dataclass_fields
 from pathlib import Path
 from typing import Any, Callable, Union, get_args, get_origin, get_type_hints
 
@@ -37,6 +41,14 @@ __all__ = [
     "VeriTokRuntimeError",
     "TypeContractError",
     "ResourceLimitError",
+    "ExecutionPolicy",
+    "ExecutionContext",
+    "ArgumentRule",
+    "ContractValidationError",
+    "DependencyLock",
+    "CompiledPlan",
+    "PolicyValidationError",
+    "PolicyViolationError",
     # Types
     "VeriType",
     "PrimType",
@@ -124,6 +136,8 @@ class VeriTokError(Exception):
         raw: str | None = None,
         span: tuple[int, int] | None = None,
         hint: str | None = None,
+        code: str | None = None,
+        details: Mapping[str, Any] | None = None,
     ) -> None:
         super().__init__(message)
         self.message = message
@@ -133,6 +147,15 @@ class VeriTokError(Exception):
         self.raw = raw
         self.span = span
         self.hint = hint
+        codes = {"VeriTokValidationError": "VT_VALIDATION", "VeriTokSyntaxError": "VT_SYNTAX",
+                 "LineNumberError": "VT_LINE_NUMBER", "RegisterError": "VT_REGISTER",
+                 "TypeValidationError": "VT_TYPE", "EffectViolationError": "VT_EFFECT",
+                 "ManifestError": "VT_UNKNOWN_TOOL", "SignatureHashError": "VT_SIGNATURE_HASH",
+                 "VeriTokRuntimeError": "VT_RUNTIME", "TypeContractError": "VT_RUNTIME_TYPE",
+                 "ResourceLimitError": "VT_RESOURCE_LIMIT", "PolicyValidationError": "VT_POLICY_DENIED",
+                 "PolicyViolationError": "VT_POLICY_RUNTIME", "ContractValidationError": "VT_CONTRACT"}
+        self.code = code or next((codes[c.__name__] for c in type(self).__mro__ if c.__name__ in codes), "VT_ERROR")
+        self.details = dict(details or {})
 
     def locate(
         self,
@@ -162,6 +185,8 @@ class VeriTokError(Exception):
         """Machine-readable payload for a self-repair loop."""
         return {
             "kind": self.kind,
+            "code": self.code,
+            "details": dict(self.details),
             "phase": self.phase,
             "message": self.message,
             "function": self.function,
@@ -397,13 +422,266 @@ def is_type_compatible(actual: VeriType, expected: VeriType) -> bool:
     return False
 
 
+class PolicyValidationError(VeriTokValidationError):
+    """The program exceeds permissions granted by its host application."""
+
+
+class PolicyViolationError(VeriTokRuntimeError):
+    """A runtime permission or external-call budget was exceeded."""
+
+
+class ContractValidationError(VeriTokValidationError):
+    """A dependency, snapshot or explicit semantic contract is incompatible."""
+
+
+def _scalar(value: Any) -> bool:
+    return value is None or type(value) in (str, bool, int) or (type(value) is float and math.isfinite(value))
+
+
+def _json_digest(document: Any) -> str:
+    return hashlib.sha256(json.dumps(document, sort_keys=True, separators=(",", ":"), ensure_ascii=False,
+                                     allow_nan=False).encode("utf-8")).hexdigest()
+
+
+@dataclass(frozen=True)
+class ExecutionContext:
+    """Trusted host context; never derived from program-supplied tenant claims."""
+    tenant_id: str
+    attributes: Mapping[str, Any] = field(default_factory=dict)
+
+    def __post_init__(self) -> None:
+        if not isinstance(self.tenant_id, str) or not self.tenant_id.strip():
+            raise ValueError("tenant_id must be a nonempty string")
+        values = dict(self.attributes)
+        if any(not isinstance(k, str) or not k or k == "tenant_id" or not _scalar(v) for k, v in values.items()):
+            raise ValueError("Context attributes must have nonreserved string keys and finite scalar values")
+        object.__setattr__(self, "attributes", types.MappingProxyType(values))
+
+    def value(self, key: str) -> Any:
+        return self.tenant_id if key == "tenant_id" else self.attributes[key]
+
+    def to_dict(self) -> dict[str, Any]:
+        return {"tenant_id": self.tenant_id, "attributes": dict(self.attributes)}
+
+    @property
+    def fingerprint(self) -> str:
+        return _json_digest(self.to_dict())
+
+
+@dataclass(frozen=True)
+class ArgumentRule:
+    """Constraint on a named parameter or source positional argument, optionally at a JSON path."""
+    parameter: str | int
+    path: tuple[str | int, ...] = ()
+    min_value: int | float | None = None
+    max_value: int | float | None = None
+    allowed_values: tuple[Any, ...] | None = None
+    equals_context: str | None = None
+
+    def __post_init__(self) -> None:
+        if not ((type(self.parameter) is int and self.parameter >= 0) or
+                (isinstance(self.parameter, str) and re.fullmatch(r"[A-Za-z_][A-Za-z0-9_]*", self.parameter))):
+            raise ValueError("Rule parameter must be a parameter name or nonnegative positional index")
+        path = tuple(self.path)
+        if any(not (isinstance(x, str) and bool(x) or type(x) is int and x >= 0) for x in path):
+            raise ValueError("Rule paths contain dictionary keys or nonnegative list indexes")
+        for bound in (self.min_value, self.max_value):
+            if bound is not None and (type(bound) not in (int, float) or not _scalar(bound)):
+                raise ValueError("Rule bounds must be finite numbers")
+        if self.min_value is not None and self.max_value is not None and self.min_value > self.max_value:
+            raise ValueError("Minimum cannot exceed maximum")
+        if self.allowed_values is not None:
+            if isinstance(self.allowed_values, (str, bytes)):
+                raise ValueError("allowed_values must be a sequence of finite scalars")
+            values = tuple(self.allowed_values)
+            if any(not _scalar(v) for v in values):
+                raise ValueError("allowed_values must contain finite scalars")
+            object.__setattr__(self, "allowed_values", values)
+        if self.equals_context is not None and (not isinstance(self.equals_context, str) or not self.equals_context):
+            raise ValueError("equals_context must name a host context field")
+        object.__setattr__(self, "path", path)
+
+    def violation(self, value: Any, context: ExecutionContext | None, *, check_context: bool = True) -> str | None:
+        for key in self.path:
+            if isinstance(key, str) and isinstance(value, dict) and key in value:
+                value = value[key]
+            elif type(key) is int and isinstance(value, (list, tuple)) and key < len(value):
+                value = value[key]
+            else:
+                return "Required constrained field is missing"
+        if self.min_value is not None or self.max_value is not None:
+            if type(value) not in (int, float) or not _scalar(value):
+                return "Constrained value must be a finite number (not bool)"
+            if self.min_value is not None and value < self.min_value:
+                return "Constrained value is below the host minimum"
+            if self.max_value is not None and value > self.max_value:
+                return "Constrained value exceeds the host maximum"
+        if self.allowed_values is not None and not any(type(value) is type(v) and value == v for v in self.allowed_values):
+            return "Constrained value is outside the host allowlist"
+        if self.equals_context is not None and check_context:
+            if context is None:
+                return "A trusted execution context is required"
+            try:
+                expected = context.value(self.equals_context)
+            except KeyError:
+                return "Required host context field is missing"
+            if type(value) is not type(expected) or value != expected:
+                return "Constrained value does not match the trusted execution context"
+        return None
+
+    def to_dict(self) -> dict[str, Any]:
+        return {"parameter": self.parameter, "path": list(self.path), "min_value": self.min_value,
+                "max_value": self.max_value,
+                "allowed_values": list(self.allowed_values) if self.allowed_values is not None else None,
+                "equals_context": self.equals_context}
+
+
+_POLICY_HINT = "Remove the operation or obtain a new policy from the host application; program annotations cannot grant permissions."
+
+
+@dataclass(frozen=True)
+class ExecutionPolicy:
+    """Host-owned permissions. Empty defaults grant no external capabilities.
+
+    Call limits count attempted host calls, including failures, across helpers,
+    lambdas, recursion and reentrant executions of the same VM. None is unlimited.
+    Argument restrictions are checked against bound effective values, including defaults.
+    """
+
+    allowed_tools: frozenset[str] = frozenset()
+    allowed_effects: frozenset[str] = frozenset()
+    max_calls: int | None = None
+    tool_call_limits: Mapping[str, int] = field(default_factory=dict)
+    argument_rules: Mapping[str, tuple[ArgumentRule, ...]] = field(default_factory=dict)
+    require_context: bool = False
+
+    def __post_init__(self) -> None:
+        if isinstance(self.allowed_tools, str) or isinstance(self.allowed_effects, str):
+            raise TypeError("Permissions must be sets of names, not strings")
+        names = frozenset(self.allowed_tools)
+        effects = frozenset(self.allowed_effects)
+        if any(not isinstance(n, str) or re.fullmatch(r"[A-Za-z_][A-Za-z0-9_]*\.[A-Za-z_][A-Za-z0-9_]*", n) is None for n in names):
+            raise ValueError("Tool grants must use qualified names such as 'py.price'")
+        if not effects <= {"io", "st", "e"}:
+            raise ValueError("Unknown policy effect; use io, st and e (pure is the empty set)")
+        limits = dict(self.tool_call_limits)
+        if not limits.keys() <= names:
+            raise ValueError("Per-tool limits must name granted tools")
+        for value in [self.max_calls, *limits.values()]:
+            if value is not None and (type(value) is not int or value < 0):
+                raise ValueError("Call limits must be nonnegative integers or None")
+        if any(value is None for value in limits.values()):
+            raise ValueError("Per-tool limits must be integers; omit unlimited tools")
+        if type(self.require_context) is not bool:
+            raise ValueError("require_context must be a boolean")
+        rules = {name: tuple(rule if isinstance(rule, ArgumentRule) else ArgumentRule(**rule) for rule in group)
+                 for name, group in self.argument_rules.items()}
+        if not rules.keys() <= names:
+            raise ValueError("Argument rules must name granted tools")
+        object.__setattr__(self, "argument_rules", types.MappingProxyType(rules))
+        object.__setattr__(self, "allowed_tools", names)
+        object.__setattr__(self, "allowed_effects", effects)
+        object.__setattr__(self, "tool_call_limits", types.MappingProxyType(limits))
+
+    def tool_violation(self, name: str, effects: frozenset[str]) -> str | None:
+        if name not in self.allowed_tools:
+            return f"Tool '{name}' is not granted by the execution policy"
+        if not effects <= self.allowed_effects:
+            return f"Tool '{name}' exceeds caller-granted effects"
+        if self.max_calls == 0 or self.tool_call_limits.get(name) == 0:
+            return f"Tool '{name}' has a zero call budget"
+        return None
+
+    def to_dict(self) -> dict[str, Any]:
+        return {"allowed_tools": sorted(self.allowed_tools),
+                "allowed_effects": sorted(self.allowed_effects),
+                "max_calls": self.max_calls, "tool_call_limits": dict(self.tool_call_limits),
+                "argument_rules": {name: [r.to_dict() for r in rules] for name, rules in self.argument_rules.items()},
+                "require_context": self.require_context}
+
+
+_MISSING = object()
+
+
+def _constant_expression(expr: Any) -> Any:
+    if isinstance(expr, LiteralExpr):
+        return expr.value
+    if isinstance(expr, ListLitExpr):
+        values = [_constant_expression(e) for e in expr.elements]
+        return values if all(v is not _MISSING for v in values) else _MISSING
+    if isinstance(expr, DictLitExpr):
+        values = [(_constant_expression(k), _constant_expression(v)) for k, v in expr.pairs]
+        if any(k is _MISSING or v is _MISSING for k, v in values):
+            return _MISSING
+        try:
+            return dict(values)
+        except TypeError:
+            return _MISSING
+    return _MISSING
+
+
+def _snapshot_constrained_value(value: Any, active: set[int] | None = None) -> Any:
+    """Isolate supported containers so authorization and invocation see the same data."""
+    if type(value) not in (dict, list, tuple):
+        return value
+    active = set() if active is None else active
+    identity = id(value)
+    if identity in active:
+        raise PolicyViolationError("Constrained arguments must be acyclic data")
+    active.add(identity)
+    try:
+        if type(value) is dict:
+            return {k: _snapshot_constrained_value(v, active) for k, v in value.items()}
+        copied = [_snapshot_constrained_value(v, active) for v in value]
+        return tuple(copied) if type(value) is tuple else copied
+    finally:
+        active.remove(identity)
+
+
+def _rule_input(rule: ArgumentRule, entry: ManifestEntry, args: Any, kwargs: Mapping, bound: Mapping | None = None) -> Any:
+    if type(rule.parameter) is int:
+        return args[rule.parameter] if rule.parameter < len(args) else _MISSING
+    if bound is not None:
+        return bound.get(rule.parameter, _MISSING)
+    if rule.parameter in kwargs:
+        return kwargs[rule.parameter]
+    if rule.parameter in entry.parameter_names:
+        index = entry.parameter_names.index(rule.parameter)
+        return args[index] if index < len(args) else _MISSING
+    if rule.parameter in entry.parameter_defaults:
+        return _thaw_value(entry.parameter_defaults[rule.parameter])
+    return _MISSING
+
+
+def _static_argument_checks(entry: ManifestEntry, expression: ApiCallExpr, policy: ExecutionPolicy,
+                            context: ExecutionContext | None = None) -> None:
+    for rule in policy.argument_rules.get(entry.fqname, ()):
+        if isinstance(rule.parameter, str):
+            known = set(entry.parameter_names) | set(dict(entry.kwarg_types))
+            if rule.parameter not in known or rule.parameter == entry.context_parameter:
+                raise PolicyValidationError(f"Unknown model argument constrained by policy for '{entry.fqname}'", code="VT_POLICY_CONFIG")
+        elif not entry.variadic and rule.parameter >= len(entry.param_types):
+            raise PolicyValidationError(f"Unknown positional argument constrained by policy for '{entry.fqname}'", code="VT_POLICY_CONFIG")
+        value = _rule_input(rule, entry, expression.args, dict(expression.kwargs))
+        if value is _MISSING:
+            raise PolicyValidationError(f"Constrained argument is missing for '{entry.fqname}'")
+        if isinstance(value, Expr):
+            value = _constant_expression(value)
+        if value is not _MISSING:
+            problem = rule.violation(value, context, check_context=context is not None)
+            if problem is not None:
+                raise PolicyValidationError(f"{entry.fqname}: {problem}", hint=_POLICY_HINT)
+
+
+@dataclass
+class _PolicyCallBudget:
+    total: int = 0
+    by_tool: dict[str, int] = field(default_factory=dict)
+
+
 # ============================================================================
 # Runtime type contract (the dynamic half of `Obj`)
 # ============================================================================
-
-
-MAX_CHECKED_ELEMENTS = 256
-"""Upper bound on how many container elements a runtime type check inspects."""
 
 
 def runtime_type_matches(value: Any, expected: VeriType) -> bool:
@@ -411,8 +689,7 @@ def runtime_type_matches(value: Any, expected: VeriType) -> bool:
 
     `I` excludes `bool`; `F` also accepts `int` (PEP 484 numeric tower), since a
     Python callable annotated `-> float` may legitimately return an int.
-    Containers are checked at container level plus up to MAX_CHECKED_ELEMENTS
-    elements, so the check stays bounded on large payloads.
+    Every container element is checked, including nested containers.
     """
     if expected == TYPE_OBJ or expected == TYPE_WILDCARD:
         return True
@@ -432,15 +709,13 @@ def runtime_type_matches(value: Any, expected: VeriType) -> bool:
             return False
         return all(
             runtime_type_matches(item, expected.elem)
-            for item in value[:MAX_CHECKED_ELEMENTS]
+            for item in value
         )
 
     if isinstance(expected, DictType):
         if not isinstance(value, dict):
             return False
-        for idx, (k, v) in enumerate(value.items()):
-            if idx >= MAX_CHECKED_ELEMENTS:
-                break
+        for k, v in value.items():
             if not runtime_type_matches(k, expected.key):
                 return False
             if not runtime_type_matches(v, expected.val):
@@ -588,6 +863,47 @@ def compute_signature_hash(
 
 
 @dataclass(frozen=True)
+class _FrozenValue:
+    kind: str
+    items: tuple
+
+
+@dataclass(frozen=True)
+class _OpaqueDefault:
+    value: Any = field(repr=False)
+
+
+def _freeze_value(value: Any) -> Any:
+    if _scalar(value):
+        return value
+    if type(value) in (list, tuple):
+        return _FrozenValue("list" if type(value) is list else "tuple", tuple(_freeze_value(v) for v in value))
+    if type(value) is dict and all(isinstance(k, str) for k in value):
+        return _FrozenValue("dict", tuple((k, _freeze_value(v)) for k, v in value.items()))
+    raise ValueError("Defaults must be finite scalars, lists, tuples or dictionaries with string keys")
+
+
+def _thaw_value(value: Any) -> Any:
+    if isinstance(value, _OpaqueDefault):
+        return value.value
+    if not isinstance(value, _FrozenValue):
+        return value
+    if value.kind == "dict":
+        return {k: _thaw_value(v) for k, v in value.items}
+    items = [_thaw_value(v) for v in value.items]
+    return tuple(items) if value.kind == "tuple" else items
+
+
+def _typed_value(value: Any) -> Any:
+    if isinstance(value, _OpaqueDefault):
+        raise ContractValidationError("Compiled contracts require serializable defaults; wrap this tool with explicit supported parameters")
+    if isinstance(value, _FrozenValue):
+        return {"type": value.kind, "items": [[k, _typed_value(v)] for k, v in value.items]
+                if value.kind == "dict" else [_typed_value(v) for v in value.items]}
+    return {"type": type(value).__name__, "value": value}
+
+
+@dataclass(frozen=True)
 class ManifestEntry:
     """Metadata and callable binding for an external API function."""
 
@@ -602,6 +918,105 @@ class ManifestEntry:
     variadic: bool = False
     wrap_result: bool = True
     doc: str | None = None
+    behavior_version: str = "1"
+    context_parameter: str | None = None
+    parameter_names: tuple[str, ...] = field(init=False, default=())
+    parameter_defaults: Mapping[str, Any] = field(init=False, repr=False, default_factory=dict)
+    binding_signature: inspect.Signature | None = field(init=False, repr=False, compare=False, default=None)
+    required_keywords: tuple[str, ...] = field(init=False, default=())
+
+    def __post_init__(self) -> None:
+        object.__setattr__(self, "param_types", tuple(self.param_types))
+        object.__setattr__(self, "kwarg_types", tuple(tuple(pair) for pair in self.kwarg_types))
+        object.__setattr__(self, "effects", frozenset(self.effects))
+        if not isinstance(self.behavior_version, str) or not self.behavior_version.strip():
+            raise ValueError("behavior_version must be an explicit nonempty string")
+        try:
+            signature = inspect.signature(self.callable_fn)
+        except (ValueError, TypeError):
+            signature = None
+        defaults = {}
+        names = []
+        required = []
+        if self.context_parameter is not None:
+            if signature is None or self.context_parameter not in signature.parameters or signature.parameters[self.context_parameter].kind != inspect.Parameter.KEYWORD_ONLY:
+                raise ValueError("context_parameter must name an inspectable keyword-only host parameter")
+            if self.context_parameter in dict(self.kwarg_types):
+                raise ValueError("The injected context parameter must not be model-visible")
+        if signature is not None:
+            for parameter in signature.parameters.values():
+                if parameter.name == self.context_parameter:
+                    continue
+                if parameter.default is not inspect.Parameter.empty:
+                    try:
+                        defaults[parameter.name] = _freeze_value(parameter.default)
+                    except (ValueError, RecursionError):
+                        defaults[parameter.name] = _OpaqueDefault(parameter.default)
+                elif parameter.kind in (inspect.Parameter.POSITIONAL_ONLY, inspect.Parameter.POSITIONAL_OR_KEYWORD):
+                    names.append(parameter.name)
+                elif parameter.kind == inspect.Parameter.KEYWORD_ONLY:
+                    required.append(parameter.name)
+            # Keep immutable binding structure without references to live mutable Python defaults.
+            signature = signature.replace(parameters=[p.replace(default=inspect.Parameter.empty)
+                                                      for p in signature.parameters.values()])
+        object.__setattr__(self, "binding_signature", signature)
+        object.__setattr__(self, "parameter_names", tuple(names))
+        object.__setattr__(self, "parameter_defaults", types.MappingProxyType(defaults))
+        object.__setattr__(self, "required_keywords", tuple(required))
+
+    def default_values(self) -> dict[str, Any]:
+        return {name: _thaw_value(value) for name, value in self.parameter_defaults.items()}
+
+    def contract_document(self) -> dict[str, Any]:
+        return {"schema": 1, "signature": canonical_signature(self.namespace, self.name, self.param_types,
+                    self.return_type, self.effects, self.variadic, self.kwarg_types),
+                "behavior_version": self.behavior_version, "wrap_result": self.wrap_result,
+                "context_parameter": self.context_parameter,
+                "parameters": [[p.name, p.kind.name] for p in self.binding_signature.parameters.values()]
+                              if self.binding_signature is not None else None,
+                "required_keywords": list(self.required_keywords),
+                "defaults": {name: _typed_value(value) for name, value in self.parameter_defaults.items()}}
+
+    @property
+    def contract_digest(self) -> str:
+        return _json_digest(self.contract_document())
+
+    def bind_call(self, args: list[Any], kwargs: dict[str, Any], context: ExecutionContext | None) -> tuple[tuple, dict, dict]:
+        if self.context_parameter is not None and self.context_parameter in kwargs:
+            raise PolicyViolationError("Program cannot supply the trusted context parameter")
+        if (not self.variadic and len(args) != len(self.param_types)) or (self.variadic and len(args) < max(0, len(self.param_types) - 1)):
+            raise TypeContractError(f"Invalid argument count for '{self.fqname}'")
+        if not kwargs.keys() <= dict(self.kwarg_types).keys():
+            raise TypeContractError(f"Unknown model-supplied keyword for '{self.fqname}'")
+        for index, value in enumerate(args):
+            expected = self.param_types[min(index, len(self.param_types) - 1)] if self.param_types else TYPE_OBJ
+            if not runtime_type_matches(value, expected):
+                raise TypeContractError(f"Argument {index} of '{self.fqname}' contradicts its declared type")
+        for name, value in kwargs.items():
+            if not runtime_type_matches(value, dict(self.kwarg_types)[name]):
+                raise TypeContractError(f"Keyword '{name}' of '{self.fqname}' contradicts its declared type")
+        supplied = dict(kwargs)
+        if self.context_parameter is not None:
+            if context is None:
+                raise PolicyViolationError("Tool requires a trusted execution context")
+            supplied[self.context_parameter] = context
+        if self.binding_signature is None:
+            values = {name: value for name, value in zip(self.parameter_names, args)}
+            values.update(supplied)
+            return tuple(args), supplied, values
+        defaults = self.default_values()
+        signature = self.binding_signature.replace(parameters=[
+            p.replace(default=defaults[p.name]) if p.name in defaults else p
+            for p in self.binding_signature.parameters.values()])
+        try:
+            bound = signature.bind(*args, **supplied)
+        except TypeError as exc:
+            raise TypeContractError(f"Cannot bind arguments for '{self.fqname}': {exc}") from exc
+        bound.apply_defaults()
+        for name, expected in self.kwarg_types:
+            if name in bound.arguments and not runtime_type_matches(bound.arguments[name], expected):
+                raise TypeContractError(f"Effective keyword '{name}' of '{self.fqname}' contradicts its declared type")
+        return bound.args, bound.kwargs, dict(bound.arguments)
 
     @property
     def fqname(self) -> str:
@@ -617,7 +1032,7 @@ class ManifestEntry:
         rendered = [str(t) for t in self.param_types]
         if self.variadic:
             rendered.append("...")
-        rendered.extend(f"{kw}?={t}" for kw, t in self.kwarg_types)
+        rendered.extend(f"{kw}{'' if kw in self.required_keywords else '?'}={t}" for kw, t in self.kwarg_types)
         params = ", ".join(rendered)
         return (
             f"{self.call_ref} ({params}) -> {self.return_type} "
@@ -654,18 +1069,30 @@ class Manifest:
     def entries(self) -> list[ManifestEntry]:
         return list(self._entries.values())
 
-    def describe(self, digest: bool = False) -> str:
+    def describe(self, digest: bool = False, *, names: Any = None, include_docs: bool = True,
+                 max_doc_chars: int | None = None) -> str:
         """Render the manifest for injection into an LLM prompt.
 
         One line per function: signature, then `# <docstring>` when the registered
         callable had one. A model picks the right function far more reliably from
         a one-line description than from bare types.
         """
+        if max_doc_chars is not None and (type(max_doc_chars) is not int or max_doc_chars < 0):
+            raise ValueError("max_doc_chars must be a nonnegative integer or None")
+        selected = None if names is None else frozenset(names)
+        if isinstance(names, str):
+            raise TypeError("names must be a collection of qualified tool names")
+        if selected is not None and not selected <= {e.fqname for e in self._entries.values()}:
+            raise KeyError("Unknown tool selected for manifest description")
         lines = []
         for e in self._entries.values():
+            if selected is not None and e.fqname not in selected:
+                continue
             line = e.signature
-            if e.doc:
-                line = f"{line}  # {e.doc}"
+            if include_docs and e.doc:
+                doc = e.doc if max_doc_chars is None else e.doc.splitlines()[0][:max_doc_chars]
+                if doc:
+                    line = f"{line}  # {doc}"
             lines.append(line)
         if digest:
             lines.append(f"# manifest-digest: {self.digest()}")
@@ -693,6 +1120,19 @@ class Manifest:
         means the program was written against a different toolset.
         """
         return hashlib.sha256(self.canonical().encode("utf-8")).hexdigest()[:8]
+
+
+    def dependency_lock(self, names: Any) -> DependencyLock:
+        contracts = {}
+        for name in sorted(set(names)):
+            if not isinstance(name, str) or name.count(".") != 1:
+                raise ContractValidationError("Dependencies must use qualified tool names")
+            namespace, function = name.split(".")
+            entry = self.get(namespace, function)
+            if entry is None:
+                raise ContractValidationError(f"Missing tool dependency: {name}")
+            contracts[name] = entry.contract_digest
+        return DependencyLock(contracts, language_version=__version__)
 
 
 def python_annotation_to_veritype(ann: Any) -> VeriType:
@@ -765,6 +1205,8 @@ class PyBridge:
         return_type: str | VeriType | None = None,
         wrap_result: bool = True,
         doc: str | None = None,
+        behavior_version: str = "1",
+        context_parameter: str | None = None,
     ) -> ManifestEntry:
         """Inspect a Python callable, compute its 4-char signature hash, and register it.
 
@@ -796,6 +1238,8 @@ class PyBridge:
             try:
                 sig = inspect.signature(fn)
                 for p in sig.parameters.values():
+                    if p.name == context_parameter:
+                        continue
                     if p.kind == inspect.Parameter.VAR_POSITIONAL:
                         variadic = True
                         if not inferred_params:
@@ -864,6 +1308,8 @@ class PyBridge:
             variadic=variadic,
             wrap_result=wrap_result,
             doc=doc if doc is not None else _first_doc_line(fn),
+            behavior_version=behavior_version,
+            context_parameter=context_parameter,
         )
         return self.manifest.add_entry(entry)
 
@@ -1059,7 +1505,7 @@ class FunctionDef:
 
 @dataclass(frozen=True)
 class Program:
-    functions: dict[str, FunctionDef]
+    functions: Mapping[str, FunctionDef]
 
 
 # ============================================================================
@@ -1942,18 +2388,34 @@ class _Scope:
 class StaticValidator:
     """Pre-execution static analyzer for SSA integrity, types, effects, and API hashes."""
 
-    def __init__(self, manifest: Manifest) -> None:
+    def __init__(self, manifest: Manifest, *, policy: ExecutionPolicy | None = None) -> None:
+        if policy is not None and not isinstance(policy, ExecutionPolicy):
+            raise TypeError("policy must be an ExecutionPolicy or None")
         self.manifest = manifest
+        self.policy = policy
 
-    def validate(self, program: Program) -> None:
+    def _entry_policy_problem(self, program: Program, entry: str) -> PolicyValidationError | None:
+        if self.policy is None:
+            return None
+        function = program.functions.get(entry)
+        if function is None:
+            return PolicyValidationError(f"Entry function '{entry}' not found", function=entry)
+        if not function.effects <= self.policy.allowed_effects:
+            return PolicyValidationError("Entry function exceeds caller-granted effects", function=entry, hint=_POLICY_HINT)
+        return None
+
+    def validate(self, program: Program, *, entry: str = "f0") -> None:
         """Validate, raising on the first problem found."""
         if not program.functions:
             raise VeriTokValidationError("Program contains no functions")
 
+        problem = self._entry_policy_problem(program, entry)
+        if problem is not None:
+            raise problem
         for func in program.functions.values():
             self._validate_function(func, program)
 
-    def collect(self, program: Program) -> list[VeriTokValidationError]:
+    def collect(self, program: Program, *, entry: str = "f0") -> list[VeriTokValidationError]:
         """Validate every instruction and return all problems found.
 
         SSA plus a mandatory declared type on every line makes this cheap and
@@ -1964,7 +2426,8 @@ class StaticValidator:
         if not program.functions:
             return [VeriTokValidationError("Program contains no functions")]
 
-        errors: list[VeriTokValidationError] = []
+        problem = self._entry_policy_problem(program, entry)
+        errors: list[VeriTokValidationError] = [problem] if problem is not None else []
         for func in program.functions.values():
             self._validate_function(func, program, errors=errors)
         return errors
@@ -2096,7 +2559,8 @@ class StaticValidator:
                 f"Function '{func.name}' line {instr.line_label} "
                 f"(src {instr.source_line}): expression has type '{inferred_t}', "
                 f"incompatible with declared '{instr.declared_type}'",
-                hint=hint,
+                hint=hint, code="VT_RESULT_TYPE",
+                details={"actual_type": str(inferred_t), "declared_type": str(instr.declared_type)},
             )
 
         # Effect propagation: required <= declared(instruction) <= effects(function)
@@ -2120,6 +2584,7 @@ class StaticValidator:
                 f"{format_effects(instr.declared_effects)} violates function effect "
                 f"contract {format_effects(func.effects)}",
                 hint=(
+                    "Keep declarations within the existing host policy or remove the operation; annotations cannot grant permissions." if self.policy is not None else
                     f"widen the header of '{func.name}' to "
                     f"'{format_effects(func.effects | instr.declared_effects)}', or drop "
                     f"the effectful operation"
@@ -2293,7 +2758,11 @@ class StaticValidator:
             if isinstance(expr, FilterExpr):
                 if not is_type_compatible(body_t, TYPE_B):
                     raise TypeValidationError(
-                        f"Function '{func.name}' (src {src_line}): 'fl' predicate must return 'B', got '{body_t}'"
+                        f"Function '{func.name}' (src {src_line}): 'fl' predicate must return 'B', got '{body_t}'",
+                        code="VT_FILTER_PREDICATE",
+                        hint="If the lambda transforms each element, use 'mp' with the same lambda. If it selects elements, keep 'fl' and return a boolean comparison. Do not silently coerce the result to bool.",
+                        details={"operator": "fl", "expected_type": "B", "actual_type": str(body_t),
+                                 "alternatives": ["mp for transformation", "fl with a boolean predicate"]},
                     )
                 return ListType(elem_t), combined_eff
             return ListType(body_t), combined_eff
@@ -2446,7 +2915,8 @@ class StaticValidator:
         if isinstance(expr, ApiCallExpr):
             entry = self.manifest.get(expr.namespace, expr.func_name)
             if entry is None:
-                offered = [e.fqname for e in self.manifest.entries()]
+                offered = [e.fqname for e in self.manifest.entries()
+                           if self.policy is None or self.policy.tool_violation(e.fqname, e.effects) is None]
                 close = difflib.get_close_matches(
                     f"{expr.namespace}.{expr.func_name}", offered, n=3, cutoff=0.4
                 )
@@ -2463,6 +2933,11 @@ class StaticValidator:
                         )
                     ),
                 )
+            if self.policy is not None:
+                problem = self.policy.tool_violation(entry.fqname, entry.effects)
+                if problem is not None:
+                    raise PolicyValidationError(problem, function=func.name, source_line=src_line, hint=_POLICY_HINT)
+                _static_argument_checks(entry, expr, self.policy)
             if expr.sig_hash is None or len(expr.sig_hash) != 4:
                 raise SignatureHashError(
                     f"Function '{func.name}' (src {src_line}): missing or invalid 4-char signature hash "
@@ -2474,6 +2949,7 @@ class StaticValidator:
                     f"for '@{expr.namespace}.{expr.func_name}': got '#{expr.sig_hash}', expected '#{entry.sig_hash}'",
                     source_line=src_line,
                     hint=f"copy the token from the manifest verbatim: {entry.call_ref}",
+                    details={"expected_ref": entry.call_ref, "actual_hash": expr.sig_hash},
                 )
 
             if entry.variadic:
@@ -2533,6 +3009,19 @@ class StaticValidator:
                         f"'{kw_name}' of '{entry.call_ref}' has type '{kt}', expected "
                         f"'{allowed_kwargs[kw_name]}'"
                     )
+            if entry.binding_signature is not None:
+                signature = entry.binding_signature.replace(parameters=[
+                    p.replace(default=None) if p.name in entry.parameter_defaults else p
+                    for p in entry.binding_signature.parameters.values()])
+                shape_kwargs = {name: None for name, _ in expr.kwargs}
+                if entry.context_parameter is not None:
+                    shape_kwargs[entry.context_parameter] = None
+                try:
+                    signature.bind(*([None] * len(expr.args)), **shape_kwargs)
+                except TypeError as exc:
+                    raise TypeValidationError(f"'{entry.fqname}' call contradicts its host binding: {exc}",
+                        code="VT_CALL_BINDING", details={"required_keywords": list(entry.required_keywords)},
+                        hint="Pass every required model-visible keyword by name; copy the call shape from the manifest.") from exc
             return entry.return_type, frozenset(arg_effs)
 
         if isinstance(expr, UserCallExpr):
@@ -2859,7 +3348,14 @@ class VeriTokVM:
         max_steps: int | None = DEFAULT_MAX_STEPS,
         max_seconds: float | None = None,
         check_types: bool = True,
+        policy: ExecutionPolicy | None = None,
     ) -> None:
+        if policy is not None and not isinstance(policy, ExecutionPolicy):
+            raise TypeError("policy must be an ExecutionPolicy or None")
+        self.policy = policy
+        self._trusted_context: ContextVar[ExecutionContext | None] = ContextVar("veritok_trusted_context", default=None)
+        self._execution_depth: ContextVar[int] = ContextVar("veritok_execution_depth", default=0)
+        self._policy_context: ContextVar[_PolicyCallBudget | None] = ContextVar("veritok_call_budget", default=None)
         self.manifest = manifest
         self.max_call_depth = max_call_depth
         self.max_steps = max_steps
@@ -2882,7 +3378,7 @@ class VeriTokVM:
                 f"Step budget exceeded ({self.max_steps} evaluation steps); "
                 f"raise VeriTokVM(max_steps=...) if this program is legitimately large"
             )
-        if self._deadline is not None and self._steps % 1024 == 0:
+        if self._deadline is not None:
             if time.monotonic() > self._deadline:
                 raise ResourceLimitError(
                     f"Time budget exceeded ({self.max_seconds}s)"
@@ -2911,29 +3407,63 @@ class VeriTokVM:
         program: Program,
         entry: str = "f0",
         args: list[Any] | None = None,
+        *,
+        context: ExecutionContext | None = None,
     ) -> Any:
+        if context is not None and not isinstance(context, ExecutionContext):
+            raise TypeError("context must be an ExecutionContext or None")
         if entry not in program.functions:
             raise VeriTokRuntimeError(f"Entry function '{entry}' not found in program")
-        self._steps = 0
-        self._deadline = (
-            time.monotonic() + self.max_seconds if self.max_seconds is not None else None
-        )
+        depth = self._execution_depth.get()
+        inherited = self._trusted_context.get()
+        if depth and context is not None and (inherited is None or context.fingerprint != inherited.fingerprint):
+            raise PolicyViolationError("A reentrant execution cannot replace the trusted context")
+        effective_context = inherited if depth and context is None else context
+        if self.policy is not None:
+            if not program.functions[entry].effects <= self.policy.allowed_effects:
+                raise PolicyViolationError("Entry function exceeds caller-granted effects", hint=_POLICY_HINT)
+            if self.policy.require_context and effective_context is None:
+                raise PolicyViolationError("Policy requires a trusted execution context")
+        token = None
+        if self.policy is not None and self._policy_context.get() is None:
+            token = self._policy_context.set(_PolicyCallBudget())
+        context_token = self._trusted_context.set(effective_context)
+        depth_token = self._execution_depth.set(depth + 1)
         try:
-            return self._call_function(
-                program, program.functions[entry], args or [], depth=0
-            )
+            if depth == 0:
+                self._steps = 0
+                self._deadline = time.monotonic() + self.max_seconds if self.max_seconds is not None else None
+            return self._call_function(program, program.functions[entry], args or [], depth=0)
         except (VeriTokError, _EarlyReturnErr):
             raise
         except RecursionError as exc:
-            raise VeriTokRuntimeError(
-                f"Recursion limit exceeded while executing '{entry}'"
-            ) from exc
+            raise VeriTokRuntimeError(f"Recursion limit exceeded while executing '{entry}'") from exc
         except Exception as exc:
-            # Phase 2 must only ever raise VeriTokError, so that a caller (e.g. an
-            # LLM self-repair loop) can tell a program fault from a host crash.
-            raise VeriTokRuntimeError(
-                f"Unhandled runtime fault in '{entry}': {type(exc).__name__}: {exc}"
-            ) from exc
+            raise VeriTokRuntimeError(f"Unhandled runtime fault in '{entry}': {type(exc).__name__}: {exc}") from exc
+        finally:
+            self._execution_depth.reset(depth_token)
+            self._trusted_context.reset(context_token)
+            if token is not None:
+                self._policy_context.reset(token)
+
+    def _authorize_call(self, entry: ManifestEntry, *, consume: bool = False) -> None:
+        if self.policy is None:
+            return
+        problem = self.policy.tool_violation(entry.fqname, entry.effects)
+        if problem is not None:
+            raise PolicyViolationError(problem, hint=_POLICY_HINT)
+        budget = self._policy_context.get()
+        if budget is None:
+            raise PolicyViolationError("External calls require an active policy execution context")
+        used = budget.by_tool.get(entry.fqname, 0)
+        if self.policy.max_calls is not None and budget.total >= self.policy.max_calls:
+            raise PolicyViolationError("Total external-call budget exceeded", hint="Reduce tool calls; only the host can change the budget.")
+        limit = self.policy.tool_call_limits.get(entry.fqname)
+        if limit is not None and used >= limit:
+            raise PolicyViolationError(f"External-call budget exceeded for '{entry.fqname}'", hint="Reduce tool calls; only the host can change the budget.")
+        if consume:
+            budget.total += 1
+            budget.by_tool[entry.fqname] = used + 1
 
     def _call_function(
         self,
@@ -3105,6 +3635,7 @@ class VeriTokVM:
             entry = self.manifest.get(expr.namespace, expr.func_name)
             if entry is None:
                 raise VeriTokRuntimeError(f"Missing external API '{expr.namespace}.{expr.func_name}'")
+            self._authorize_call(entry)
             eval_args = [
                 self._eval_expr(a, env, program, None, depth) for a in expr.args
             ]
@@ -3112,9 +3643,33 @@ class VeriTokVM:
                 name: self._eval_expr(value, env, program, None, depth)
                 for name, value in expr.kwargs
             }
+            if self.policy is not None:
+                for rule in self.policy.argument_rules.get(entry.fqname, ()):
+                    parameter = rule.parameter
+                    if type(parameter) is int and parameter < len(eval_args):
+                        eval_args[parameter] = _snapshot_constrained_value(eval_args[parameter])
+                    elif isinstance(parameter, str):
+                        if parameter in eval_kwargs:
+                            eval_kwargs[parameter] = _snapshot_constrained_value(eval_kwargs[parameter])
+                        elif parameter in entry.parameter_names:
+                            index = entry.parameter_names.index(parameter)
+                            if index < len(eval_args):
+                                eval_args[index] = _snapshot_constrained_value(eval_args[index])
+            call_args, call_kwargs = tuple(eval_args), eval_kwargs
+            if self.policy is not None or entry.context_parameter is not None:
+                call_args, call_kwargs, bound = entry.bind_call(eval_args, eval_kwargs, self._trusted_context.get())
+                if self.policy is not None:
+                    for rule in self.policy.argument_rules.get(entry.fqname, ()):
+                        value = _rule_input(rule, entry, eval_args, eval_kwargs, bound)
+                        problem = "Constrained argument is missing" if value is _MISSING else rule.violation(value, self._trusted_context.get())
+                        if problem is not None:
+                            raise PolicyViolationError(f"{entry.fqname}: {problem}", hint=_POLICY_HINT)
+            self._authorize_call(entry, consume=True)
             try:
-                res = entry.callable_fn(*eval_args, **eval_kwargs)
+                res = entry.callable_fn(*call_args, **call_kwargs)
             except Exception as exc:
+                if isinstance(exc, PolicyViolationError):
+                    raise
                 # An exception may only be reported as Err(...) when the call site
                 # actually has a Res channel. Otherwise returning Err would inject a
                 # Res value into a slot statically typed as I / F / S / ...
@@ -3125,6 +3680,7 @@ class VeriTokVM:
                     f"declared '{entry.return_type}' with wrap_result=False, so the "
                     f"error has no Res channel to be returned through"
                 ) from exc
+            self._tick()
             if entry.wrap_result:
                 if isinstance(res, (Ok, Err)):
                     return res
@@ -3309,6 +3865,167 @@ class VeriTokVM:
         raise VeriTokRuntimeError(f"Unknown binary operator '{op}'")
 
 
+@dataclass(frozen=True)
+class DependencyLock:
+    """Full compatibility fingerprints, not permissions or an approval signature."""
+    contracts: Mapping[str, str] = field(default_factory=dict)
+    schema: int = 1
+    language_version: str = __version__
+
+    def __post_init__(self) -> None:
+        if not isinstance(self.language_version, str) or not self.language_version.strip():
+            raise ContractValidationError("Invalid cached language version")
+        if type(self.schema) is not int or self.schema != 1:
+            raise ContractValidationError("Unsupported dependency-lock schema")
+        contracts = dict(self.contracts)
+        for name, value in contracts.items():
+            if not isinstance(name, str) or re.fullmatch(r"[A-Za-z_][A-Za-z0-9_]*\.[A-Za-z_][A-Za-z0-9_]*", name) is None:
+                raise ContractValidationError("Invalid qualified dependency name")
+            if not isinstance(value, str) or re.fullmatch(r"[0-9a-f]{64}", value) is None:
+                raise ContractValidationError("Dependencies require full SHA-256 fingerprints")
+        object.__setattr__(self, "contracts", types.MappingProxyType(contracts))
+
+    def to_dict(self) -> dict[str, Any]:
+        return {"schema": self.schema, "language_version": self.language_version, "contracts": dict(self.contracts)}
+
+    @classmethod
+    def from_dict(cls, value: Mapping) -> DependencyLock:
+        if set(value) != {"schema", "language_version", "contracts"}:
+            raise ContractValidationError("Invalid dependency-lock document")
+        return cls(value["contracts"], value["schema"], value["language_version"])
+
+    def validate(self, manifest: Manifest, used: Any = None) -> None:
+        if self.language_version != __version__:
+            raise ContractValidationError("Cached language version changed; review and compile a fresh candidate", code="VT_LANGUAGE_STALE")
+        names = self.contracts if used is None else used
+        for name in sorted(names):
+            if name not in self.contracts:
+                raise ContractValidationError(f"Missing cached dependency: {name}", code="VT_CONTRACT_MISSING", details={"tool": name})
+            namespace, function = name.split(".")
+            entry = manifest.get(namespace, function)
+            if entry is None or entry.contract_digest != self.contracts[name]:
+                raise ContractValidationError(f"Stale tool contract: {name}", code="VT_CONTRACT_STALE", details={"tool": name})
+
+
+class _FrozenManifest(Manifest):
+    """Read-only table of captured bindings; does not freeze host globals or services."""
+    def __init__(self, entries: Any) -> None:
+        object.__setattr__(self, "_entries", types.MappingProxyType({(e.namespace, e.name): e for e in entries}))
+        object.__setattr__(self, "_sealed", True)
+
+    def __setattr__(self, name: str, value: Any) -> None:
+        raise TypeError("Compiled manifest bindings are immutable")
+
+    def add_entry(self, entry: ManifestEntry) -> ManifestEntry:
+        raise TypeError("Compiled manifest bindings are immutable")
+
+
+def _expression_nodes(value: Any):
+    if isinstance(value, Expr):
+        yield value
+        for description in dataclass_fields(value):
+            yield from _expression_nodes(getattr(value, description.name))
+    elif isinstance(value, tuple):
+        for item in value:
+            yield from _expression_nodes(item)
+
+
+def _reachable_program(program: Program, entry: str) -> tuple[Program, set[str]]:
+    pending = [entry]
+    functions = {}
+    tools = set()
+    while pending:
+        name = pending.pop()
+        if name in functions:
+            continue
+        if name not in program.functions:
+            raise ContractValidationError(f"Unknown reachable function: {name}")
+        function = program.functions[name]
+        functions[name] = function
+        for instruction in function.instructions:
+            for node in _expression_nodes(instruction.expr):
+                if isinstance(node, UserCallExpr):
+                    pending.append(node.func_name)
+                elif isinstance(node, ApiCallExpr):
+                    tools.add(node.namespace + "." + node.func_name)
+    return Program(types.MappingProxyType(functions)), tools
+
+
+@dataclass(frozen=True)
+class CompiledPlan:
+    """Host-created immutable executable snapshot; metadata alone is not executable."""
+    program: Program
+    entry: str
+    policy: ExecutionPolicy
+    context: ExecutionContext | None
+    dependencies: DependencyLock
+    source_hash: str
+    _manifest: _FrozenManifest = field(repr=False)
+    max_steps: int | None = VeriTokVM.DEFAULT_MAX_STEPS
+    max_seconds: float | None = None
+    max_call_depth: int = 64
+    language_version: str = __version__
+
+    def __post_init__(self) -> None:
+        if not isinstance(self.policy, ExecutionPolicy) or not isinstance(self.dependencies, DependencyLock):
+            raise ContractValidationError("Plans require a host policy and dependency lock")
+        if self.context is not None and not isinstance(self.context, ExecutionContext):
+            raise ContractValidationError("Plans require a trusted ExecutionContext")
+        if not isinstance(self._manifest, _FrozenManifest):
+            raise ContractValidationError("Plans require frozen host bindings")
+        if not isinstance(self.source_hash, str) or re.fullmatch(r"[0-9a-f]{64}", self.source_hash) is None:
+            raise ContractValidationError("Invalid plan source fingerprint")
+        for limit in (self.max_steps, self.max_call_depth):
+            if limit is not None and (type(limit) is not int or limit < 0):
+                raise ContractValidationError("Invalid integer resource limit")
+        if self.max_call_depth is None or (self.max_seconds is not None and
+                (type(self.max_seconds) not in (int, float) or not _scalar(self.max_seconds) or self.max_seconds < 0)):
+            raise ContractValidationError("Invalid plan resource limits")
+        frozen, used = _reachable_program(self.program, self.entry)
+        object.__setattr__(self, "program", frozen)
+        StaticValidator(self._manifest, policy=self.policy).validate(frozen, entry=self.entry)
+        self.dependencies.validate(self._manifest, used)
+        if set(self.dependencies.contracts) != used:
+            raise ContractValidationError("A plan lock must describe exactly its used dependencies")
+        if self.policy.require_context and self.context is None:
+            raise ContractValidationError("Plan policy requires a trusted execution context", code="VT_CONTEXT_REQUIRED")
+        for name in used:
+            namespace, function = name.split(".")
+            binding = self._manifest.get(namespace, function)
+            if binding.binding_signature is None:
+                raise ContractValidationError(f"Plan tool needs an inspectable signature: {name}; register a Python wrapper")
+            if binding.context_parameter is not None and self.context is None:
+                raise ContractValidationError(f"Plan tool requires a trusted execution context: {name}", code="VT_CONTEXT_REQUIRED")
+            for rule in self.policy.argument_rules.get(name, ()):
+                if rule.equals_context is not None:
+                    if self.context is None:
+                        raise ContractValidationError(f"Argument rule requires a trusted execution context: {name}", code="VT_CONTEXT_REQUIRED")
+                    try:
+                        self.context.value(rule.equals_context)
+                    except KeyError as exc:
+                        raise ContractValidationError(f"Argument rule requires a missing host context field: {name}", code="VT_CONTEXT_FIELD") from exc
+        for function in frozen.functions.values():
+            for instruction in function.instructions:
+                for node in _expression_nodes(instruction.expr):
+                    if isinstance(node, ApiCallExpr):
+                        binding = self._manifest.get(node.namespace, node.func_name)
+                        _static_argument_checks(binding, node, self.policy, self.context)
+
+    def check_compatibility(self, manifest: Manifest) -> None:
+        self.dependencies.validate(manifest)
+
+    def to_dict(self) -> dict[str, Any]:
+        return {"plan_schema": 1, "language_version": self.language_version, "entry": self.entry,
+                "source_hash": self.source_hash, "dependencies": self.dependencies.to_dict(),
+                "policy": self.policy.to_dict(), "context": self.context.to_dict() if self.context else None,
+                "resources": {"max_steps": self.max_steps, "max_seconds": self.max_seconds,
+                              "max_call_depth": self.max_call_depth}}
+
+    @property
+    def fingerprint(self) -> str:
+        return _json_digest(self.to_dict())
+
+
 # ============================================================================
 # High-Level Interpreter Facade
 # ============================================================================
@@ -3325,24 +4042,32 @@ class VeriTokInterpreter:
         max_steps: int | None = VeriTokVM.DEFAULT_MAX_STEPS,
         max_seconds: float | None = None,
         check_types: bool = True,
+        policy: ExecutionPolicy | None = None,
     ) -> None:
         self.manifest = manifest if manifest is not None else Manifest()
-        self.validator = StaticValidator(self.manifest)
+        self.policy = policy
+        self.validator = StaticValidator(self.manifest, policy=policy)
         self.vm = VeriTokVM(
             self.manifest,
             max_call_depth=max_call_depth,
             max_steps=max_steps,
             max_seconds=max_seconds,
             check_types=check_types,
+            policy=policy,
         )
 
-    def compile_and_validate(self, source: str) -> Program:
+    @classmethod
+    def guarded(cls, manifest: Manifest | None = None, *, policy: ExecutionPolicy | None = None, **limits: Any) -> VeriTokInterpreter:
+        """Policy-controlled API: omitted policy grants no external capabilities."""
+        return cls(manifest, policy=policy if policy is not None else ExecutionPolicy(), **limits)
+
+    def compile_and_validate(self, source: str, *, entry: str = "f0") -> Program:
         """Parse and validate, raising on the first problem (the hot path)."""
         program = parse_program(source)
-        self.validator.validate(program)
+        self.validator.validate(program, entry=entry)
         return program
 
-    def diagnose(self, source: str) -> list[VeriTokValidationError]:
+    def diagnose(self, source: str, *, entry: str = "f0") -> list[VeriTokValidationError]:
         """Return every phase-1 problem in one pass, best-effort.
 
         This is what a self-repair loop should call: one round trip can then fix
@@ -3353,16 +4078,62 @@ class VeriTokInterpreter:
         program, errors = parse_program_collecting(source)
         if program is None:
             return errors
-        return [*errors, *self.validator.collect(program)]
+        return [*errors, *self.validator.collect(program, entry=entry)]
+
+    def compile_plan(self, source: str, *, entry: str = "f0",
+                     context: ExecutionContext | None = None,
+                     dependencies: DependencyLock | None = None) -> CompiledPlan:
+        """Compile a fresh candidate, or validate cached source against its saved full lock."""
+        if not self.vm.check_types:
+            raise ContractValidationError("Compiled plans require runtime type checks")
+        if dependencies is not None and not isinstance(dependencies, DependencyLock):
+            raise TypeError("dependencies must be a DependencyLock")
+        policy = self.policy if self.policy is not None else ExecutionPolicy()
+        # Capture first, then validate the exact bindings that will be executed.
+        captured = _FrozenManifest(self.manifest.entries())
+        program, used = _reachable_program(parse_program(source), entry)
+        StaticValidator(captured, policy=policy).validate(program, entry=entry)
+        if dependencies is not None:
+            dependencies.validate(captured, used)
+        lock = captured.dependency_lock(used)
+        bindings = [e for e in captured.entries() if e.fqname in used]
+        return CompiledPlan(program=program, entry=entry, policy=policy, context=context,
+                            dependencies=lock, source_hash=hashlib.sha256(source.encode("utf-8")).hexdigest(),
+                            _manifest=_FrozenManifest(bindings), language_version=__version__, max_steps=self.vm.max_steps,
+                            max_seconds=self.vm.max_seconds, max_call_depth=self.vm.max_call_depth)
+
+    def execute_plan(self, plan: CompiledPlan, args: list[Any] | None = None, *,
+                     context: ExecutionContext | None = None) -> Any:
+        """Validate current dependency/policy compatibility, then execute only frozen bindings."""
+        if not isinstance(plan, CompiledPlan):
+            raise TypeError("Only host-created CompiledPlan objects can be executed")
+        if plan.language_version != __version__:
+            raise ContractValidationError("Language version changed; compile a new plan")
+        if plan.context is not None and context is None:
+            raise ContractValidationError("A context-bound plan requires an explicit current host context")
+        current_policy = self.policy if self.policy is not None else ExecutionPolicy()
+        if _json_digest(current_policy.to_dict()) != _json_digest(plan.policy.to_dict()):
+            raise ContractValidationError("Host policy changed; compile a new plan")
+        if context is not None and (not isinstance(context, ExecutionContext) or plan.context is None or
+                                    context.fingerprint != plan.context.fingerprint):
+            raise ContractValidationError("Execution context changed; compile a new plan")
+        if (self.vm.max_steps, self.vm.max_seconds, self.vm.max_call_depth) != (plan.max_steps, plan.max_seconds, plan.max_call_depth) or not self.vm.check_types:
+            raise ContractValidationError("Execution limits changed; compile a new plan")
+        plan.check_compatibility(self.manifest)
+        vm = VeriTokVM(plan._manifest, policy=plan.policy, max_steps=plan.max_steps,
+                       max_seconds=plan.max_seconds, max_call_depth=plan.max_call_depth)
+        return vm.execute_program(plan.program, entry=plan.entry, args=args, context=plan.context)
 
     def run(
         self,
         source: str,
         entry: str = "f0",
         args: list[Any] | None = None,
+        *,
+        context: ExecutionContext | None = None,
     ) -> Any:
-        program = self.compile_and_validate(source)
-        return self.vm.execute_program(program, entry=entry, args=args)
+        program = self.compile_and_validate(source, entry=entry)
+        return self.vm.execute_program(program, entry=entry, args=args, context=context)
 
 
 # ============================================================================

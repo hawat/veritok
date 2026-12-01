@@ -8,3 +8,7 @@ dist/
 
 # Launch material, not part of the project
 LAUNCH_HN.md
+
+# Local benchmark environment and checker cache
+.venv-bench/
+.mypy_cache/

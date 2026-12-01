@@ -1,0 +1,7 @@
+{
+  "baseline": "/home/hawat/veritok/benchmarks/baselines/2026-12-01-pre-policy",
+  "returncode": 0,
+  "stdout": "........................................................................ [100%]\n72 passed in 48.22s\n",
+  "stderr": "",
+  "wall_seconds": 48.474039769003866
+}

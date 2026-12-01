@@ -1,0 +1,6 @@
+f0 (sku:S, qty:I) -> I !io!e
+00: @py.price#36c8 sku : I !io!e
+01: * 00 qty : I !p
+02: @py.shipping#20bd qty : I !io!e
+03: + 01 02 : I !p
+r 03

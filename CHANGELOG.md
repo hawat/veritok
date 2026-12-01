@@ -8,6 +8,51 @@ Two things are part of the public contract and are called out explicitly wheneve
 they change: the **SSA source syntax** and the **4-char API signature hash**, since
 the hash is embedded in every generated program and in every system prompt.
 
+## [Unreleased]
+
+### Step 11 evaluation
+- Completed the frozen evaluation-v1 run with Qwen3.5 across VeriTok, typed Python and Python with full contract controls: 3/9, 7/9 and 7/9 final task success respectively.
+- Archived protocol, exact generations, held-out scoring, source integrity checks and deduplicated provider usage; no prompt or source tuning during evaluation.
+- Added a read-only result summarizer and a business decision report. This small single-model evaluation does not establish a general market or model claim.
+
+### Steps 9–10 implementation
+- Structured diagnostic codes/details, actionable filter/map errors and required keyword rendering without changing legacy API signature hashes.
+- Optional stdlib `veritok_llm`: scoped compact prompts, bounded source-bound instruction patches, complete revalidation and compile-only generation.
+- Fresh repair contexts, duplicate/cycle stopping, explicit host/context/contract failures and audited provider usage.
+- Development prompt measurements and a recorded real-model repair replay; no sealed evaluation tuning.
+
+### Steps 6-8 implementation
+- Argument bounds, type-strict allowlists, nested data paths and trusted-context equality rules, checked before host invocation.
+- Immutable host `ExecutionContext`, hidden keyword-only context injection and explicit current-context matching for compiled plans.
+- Frozen reachable `CompiledPlan` with captured bindings, policy, context, limits and transitive full dependency locks.
+- Semantic `behavior_version`, typed default snapshots and schema-1 full contract fingerprints; source-cache locks also pin language version.
+- Current compatibility is checked before plan execution; compatible registry replacement cannot hot-swap captured callables.
+- Legacy short signature tokens remain unchanged. The Python benchmark adapter supports the corresponding full-contract and argument/context controls.
+
+### Steps 1-5 implementation
+- Freezeable/verifiable source-and-result baselines and a separate sealed evaluation suite (9 new tasks, 27 grading cases).
+- A fifth Python benchmark arm checks full fingerprints of used tools and enforces runtime permissions/call budgets.
+- Public immutable `ExecutionPolicy`, guarded interpreter construction, static tool/effect checks and runtime call-budget enforcement.
+- Generation completes across all arms before held-out grading starts; harness failures do not trigger model repair.
+- Legacy APIs without a policy preserve existing behavior. Argument restrictions and compiled-plan snapshots are not included.
+
+### Added
+- Three decision benchmark projects: data transformations, composed API workflows and cached-contract migration.
+- Four comparison arms, isolated fake API execution, ordered argument-level trace checks, holdouts, mutation controls, archived-candidate replay and local Ollama generation.
+- Benchmark conformance and holdout-leakage tests; mypy is an optional development dependency used by CI.
+
+### Fixed
+- Eval repair feedback no longer reveals expected results to the VeriTok arm.
+- Eval comparisons enforce types recursively, including dictionary keys.
+- Eval reports retain every generation with prompt history, token counts and timing.
+- Invalid eval budgets and arm names produce CLI errors.
+- Runtime contracts inspect all collection elements instead of only the first 256.
+- Cooperative deadlines are checked at each expression and after successful host calls.
+
+### Clarified
+- Python baseline has no static analysis; it does not represent all Python tooling.
+- Time budgets cannot interrupt host calls or native operations; no hard memory limit.
+
 ## [0.3.0]
 
 Language surface: the standard library a generated program needs, so it no longer

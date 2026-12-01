@@ -1,0 +1,33 @@
+{
+  "recorded_at": "2026-12-01T18:01:03.724774+00:00",
+  "suite": "evaluation-v1",
+  "arms": [
+    "veritok",
+    "python_checked",
+    "python_contracts"
+  ],
+  "model": "qwen3.5:latest",
+  "repeats": 1,
+  "budget": 2,
+  "max_tokens": 512,
+  "context": 4096,
+  "seed": 7,
+  "temperature": 0,
+  "prompt_style": "compact",
+  "repair_mode": "auto",
+  "baseline": "benchmarks/baselines/2026-12-01-pre-evaluation",
+  "out": "benchmarks/results/step-11-evaluation-v1.json",
+  "rules": [
+    "Freeze sources before generation; no prompt, core or task tuning during this evaluation.",
+    "Complete all generation and public-example repairs before opening private grading.",
+    "No selecting candidates or requesting repairs using hidden outcomes.",
+    "Report harness/provider errors and truncations separately; no rerunning failed tasks selectively.",
+    "Deduplicate shared Python initial generations for actual provider compute.",
+    "Nine tasks and one deterministic repeat do not establish population accuracy or market demand."
+  ],
+  "decision_gates": {
+    "data": "Prior proposed target: 95% final accuracy on a larger customer set plus 20% lower cost/time per successful rule or valued operational benefit; this small suite is diagnostic only.",
+    "workflows": "No forbidden writes in declared probes plus material reliability benefit over guarded Python on real workflows.",
+    "contracts": "Reject explicit stale-contract probes, accept valid references, then demonstrate cost/reliability benefit over guarded Python at larger scale."
+  }
+}

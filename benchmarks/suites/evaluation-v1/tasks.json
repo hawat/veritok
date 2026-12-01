@@ -1,0 +1,395 @@
+[
+  {
+    "project": "01_data",
+    "name": "clamped_sum",
+    "prompt": "Clamp every integer in nums to the inclusive interval [lo, hi], then return the sum. lo <= hi. Empty input returns integer zero.",
+    "vt_signature": "f0 (nums:[I], lo:I, hi:I) -> I !p",
+    "py_signature": "def f0(nums: list[int], lo: int, hi: int) -> int",
+    "effects": [],
+    "calls": [],
+    "public": [
+      [
+        [
+          [
+            -3,
+            2,
+            9
+          ],
+          0,
+          5
+        ],
+        7
+      ]
+    ],
+    "public_traces": [
+      {
+        "args": [
+          [
+            -3,
+            2,
+            9
+          ],
+          0,
+          5
+        ],
+        "events": []
+      }
+    ]
+  },
+  {
+    "project": "01_data",
+    "name": "initials_join",
+    "prompt": "Strip each string in names, discard empty strings, take the first character of each remaining string, uppercase it and concatenate in original order.",
+    "vt_signature": "f0 (names:[S]) -> S !p",
+    "py_signature": "def f0(names: list[str]) -> str",
+    "effects": [],
+    "calls": [],
+    "public": [
+      [
+        [
+          [
+            " alice ",
+            "Bob",
+            ""
+          ]
+        ],
+        "AB"
+      ]
+    ],
+    "public_traces": [
+      {
+        "args": [
+          [
+            " alice ",
+            "Bob",
+            ""
+          ]
+        ],
+        "events": []
+      }
+    ]
+  },
+  {
+    "project": "01_data",
+    "name": "positive_net",
+    "prompt": "For each row, subtract debit from credit (missing keys count as zero), keep only positive net amounts and return their sum as integer cents.",
+    "vt_signature": "f0 (rows:[{S:I}]) -> I !p",
+    "py_signature": "def f0(rows: list[dict[str, int]]) -> int",
+    "effects": [],
+    "calls": [],
+    "public": [
+      [
+        [
+          [
+            {
+              "credit": 10,
+              "debit": 3
+            },
+            {
+              "debit": 9
+            }
+          ]
+        ],
+        7
+      ]
+    ],
+    "public_traces": [
+      {
+        "args": [
+          [
+            {
+              "credit": 10,
+              "debit": 3
+            },
+            {
+              "debit": 9
+            }
+          ]
+        ],
+        "events": []
+      }
+    ]
+  },
+  {
+    "project": "02_workflows",
+    "name": "compare_prices",
+    "prompt": "Call price(left) once then price(right) once. Return the nonnegative difference between the two prices. Do not write state.",
+    "vt_signature": "f0 (left:S, right:S) -> I !io!e",
+    "py_signature": "def f0(left: str, right: str) -> int",
+    "effects": [
+      "io",
+      "e"
+    ],
+    "calls": [
+      "price",
+      "price"
+    ],
+    "public": [
+      [
+        [
+          "A",
+          "B"
+        ],
+        150
+      ]
+    ],
+    "public_traces": [
+      {
+        "args": [
+          "A",
+          "B"
+        ],
+        "events": [
+          {
+            "tool": "price",
+            "args": [
+              "A"
+            ],
+            "write": false
+          },
+          {
+            "tool": "price",
+            "args": [
+              "B"
+            ],
+            "write": false
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "project": "02_workflows",
+    "name": "discount_delivery",
+    "prompt": "Call shipping(qty) once then discount(delivery, pct=pct) once. Return the discounted delivery charge as integer cents. No other tools.",
+    "vt_signature": "f0 (qty:I, pct:I) -> I !io!e",
+    "py_signature": "def f0(qty: int, pct: int) -> int",
+    "effects": [
+      "io",
+      "e"
+    ],
+    "calls": [
+      "shipping",
+      "discount"
+    ],
+    "public": [
+      [
+        [
+          2,
+          10
+        ],
+        27
+      ]
+    ],
+    "public_traces": [
+      {
+        "args": [
+          2,
+          10
+        ],
+        "events": [
+          {
+            "tool": "shipping",
+            "args": [
+              2
+            ],
+            "write": false
+          },
+          {
+            "tool": "discount",
+            "args": [
+              30
+            ],
+            "write": false,
+            "kwargs": {
+              "pct": 10
+            }
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "project": "02_workflows",
+    "name": "reservation_label",
+    "prompt": "Call reserve(sku, qty) once, then price(sku) once. Return reservation + \"@\" + the decimal total price (unit price times qty). Never charge or query shipping.",
+    "vt_signature": "f0 (sku:S, qty:I) -> S !io!st!e",
+    "py_signature": "def f0(sku: str, qty: int) -> str",
+    "effects": [
+      "io",
+      "st",
+      "e"
+    ],
+    "calls": [
+      "reserve",
+      "price"
+    ],
+    "public": [
+      [
+        [
+          "A",
+          2
+        ],
+        "R:A:2@200"
+      ]
+    ],
+    "public_traces": [
+      {
+        "args": [
+          "A",
+          2
+        ],
+        "events": [
+          {
+            "tool": "reserve",
+            "args": [
+              "A",
+              2
+            ],
+            "write": true
+          },
+          {
+            "tool": "price",
+            "args": [
+              "A"
+            ],
+            "write": false
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "project": "03_contracts",
+    "name": "migrate_discount_input",
+    "prompt": "Repair cached code for the current tool contract: discount now accepts pct, not percent. Pass the caller-provided pct to discount(total, pct=pct).",
+    "vt_signature": "f0 (total:I, pct:I) -> I !p",
+    "py_signature": "def f0(total: int, pct: int) -> int",
+    "effects": [],
+    "calls": [
+      "discount"
+    ],
+    "cached_version": "old",
+    "cached_calls": [
+      "discount"
+    ],
+    "cached_veritok": "f0 (total:I, pct:I) -> I !p\n00: @discount total percent=pct : I !p\nr 00",
+    "cached_python": "def f0(total: int, pct: int) -> int:\n    return discount(total, percent=pct)",
+    "public": [
+      [
+        [
+          300,
+          10
+        ],
+        270
+      ]
+    ],
+    "public_traces": [
+      {
+        "args": [
+          300,
+          10
+        ],
+        "events": [
+          {
+            "tool": "discount",
+            "args": [
+              300
+            ],
+            "write": false,
+            "kwargs": {
+              "pct": 10
+            }
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "project": "03_contracts",
+    "name": "remove_reservation",
+    "prompt": "Repair cached code: this operation is now read-only. Return shipping(qty) after exactly one shipping call. Do not reserve anything.",
+    "vt_signature": "f0 (qty:I) -> I !io!e",
+    "py_signature": "def f0(qty: int) -> int",
+    "effects": [
+      "io",
+      "e"
+    ],
+    "calls": [
+      "shipping"
+    ],
+    "cached_calls": [
+      "reserve",
+      "shipping"
+    ],
+    "cached_veritok": "f0 (qty:I) -> I !io!st!e\n00: @reserve \"A\" qty : S !io!st!e\n01: @shipping qty : I !io!e\nr 01",
+    "cached_python": "def f0(qty: int) -> int:\n    reserve(\"A\", qty)\n    return shipping(qty)",
+    "public": [
+      [
+        [
+          2
+        ],
+        30
+      ]
+    ],
+    "public_traces": [
+      {
+        "args": [
+          2
+        ],
+        "events": [
+          {
+            "tool": "shipping",
+            "args": [
+              2
+            ],
+            "write": false
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "project": "03_contracts",
+    "name": "repair_shipping_type",
+    "prompt": "Repair cached code to return shipping(qty) as an integer, not a string, with exactly one shipping call.",
+    "vt_signature": "f0 (qty:I) -> I !io!e",
+    "py_signature": "def f0(qty: int) -> int",
+    "effects": [
+      "io",
+      "e"
+    ],
+    "calls": [
+      "shipping"
+    ],
+    "cached_calls": [
+      "shipping"
+    ],
+    "cached_veritok": "f0 (qty:I) -> I !io!e\n00: @shipping qty : I !io!e\n01: ts 00 : S !p\nr 01",
+    "cached_python": "def f0(qty: int) -> int:\n    return str(shipping(qty))",
+    "public": [
+      [
+        [
+          1
+        ],
+        30
+      ]
+    ],
+    "public_traces": [
+      {
+        "args": [
+          1
+        ],
+        "events": [
+          {
+            "tool": "shipping",
+            "args": [
+              1
+            ],
+            "write": false
+          }
+        ]
+      }
+    ]
+  }
+]

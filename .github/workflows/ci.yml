@@ -21,7 +21,7 @@ jobs:
           python-version: ${{ matrix.python-version }}
 
       - name: Byte-compile the library (no dependencies)
-        run: python -m compileall -q veritok.py
+        run: python -m compileall -q veritok.py veritok_llm.py
 
       - name: Run the suite standalone (proves the zero-dependency path)
         run: python tests/test_veritok.py
@@ -29,8 +29,16 @@ jobs:
       - name: Run the suite under pytest
         run: |
           python -m pip install --upgrade pip
-          python -m pip install pytest
+          python -m pip install -e ".[dev]"
           python -m pytest -q
+
+      - name: Check argument, context, snapshot and contract conformance
+        run: python benchmarks/steps_6_8.py
+
+      - name: Check compile-only repair and prompt measurements
+        run: |
+          python examples/repair_plan.py
+          python benchmarks/steps_9_10.py
 
       - name: Check the example programs through the CLI
         run: |

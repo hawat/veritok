@@ -7,9 +7,9 @@ Two arms, same tasks, same model, same repair budget, temperature 0:
   veritok  generate -> diagnose() -> repair -> run in the VM -> compare
   python   generate -> run in a subprocess -> repair -> compare
 
-The asymmetry is the thesis, not a rigging of the test: a VeriTok program can
-be rejected without being run and without any input, while a Python function
-can only be criticised by executing it. The Python arm therefore gets the
+This baseline uses no Python static checker. It measures the complete
+VeriTok validation loop against execution-only Python, not against Python
+with static analysis. The Python arm therefore gets the
 feedback a developer would get -- the traceback from calling the function on
 the first test case's arguments -- and never sees the expected value.
 
@@ -44,7 +44,7 @@ import textwrap
 import time
 import urllib.error
 import urllib.request
-from dataclasses import asdict, dataclass
+from dataclasses import asdict, dataclass, field
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
@@ -166,6 +166,7 @@ class Backend:
         self.calls = 0
         self.generated_tokens = 0
         self.seconds = 0.0
+        self.history: list[dict[str, Any]] = []
 
     def chat(self, system: str, messages: list[dict[str, str]]) -> str:
         started = time.time()
@@ -173,6 +174,13 @@ class Backend:
             text, tokens = self._openai(system, messages)
         else:
             text, tokens = self._ollama(system, messages)
+        self.history.append({
+            "system": system,
+            "messages": [dict(m) for m in messages],
+            "response": text,
+            "generated_tokens": tokens,
+            "seconds": time.time() - started,
+        })
         self.calls += 1
         self.generated_tokens += tokens
         self.seconds += time.time() - started
@@ -235,6 +243,7 @@ class Outcome:
     caught_statically: bool
     detail: str
     code: str
+    generations: list[dict[str, Any]] = field(default_factory=list)
 
 
 def extract(text: str, lang: str) -> str:
@@ -252,13 +261,23 @@ def extract(text: str, lang: str) -> str:
 
 def same(got: Any, want: Any) -> bool:
     """Equality that does not let 2.0 pass for 2, nor True for 1."""
-    if isinstance(want, bool) or isinstance(got, bool):
-        return isinstance(got, bool) and isinstance(want, bool) and got == want
+    if type(got) is not type(want):
+        return False
     if isinstance(want, float):
-        return isinstance(got, (int, float)) and abs(float(got) - want) < 1e-9
-    if isinstance(want, int):
-        return isinstance(got, int) and got == want
-    return type(got) is type(want) and got == want
+        return got == want or abs(got - want) < 1e-9
+    if isinstance(want, (list, tuple)):
+        return len(got) == len(want) and all(same(g, w) for g, w in zip(got, want))
+    if isinstance(want, dict):
+        unmatched = list(got.items())
+        for key, value in want.items():
+            for i, (other_key, other_value) in enumerate(unmatched):
+                if same(other_key, key) and same(other_value, value):
+                    unmatched.pop(i)
+                    break
+            else:
+                return False
+        return not unmatched
+    return got == want
 
 
 def run_veritok_arm(task: Task, backend: Backend, budget: int) -> Outcome:
@@ -324,7 +343,7 @@ def run_veritok_arm(task: Task, backend: Backend, budget: int) -> Outcome:
             {
                 "role": "user",
                 "content": (
-                    f"The program validated, but running it failed: {detail}\n"
+                    f"The program validated, but running it failed: {detail.split(', want')[0]}\n"
                     "Fix it and return only the corrected ```veritok block."
                 ),
             }
@@ -480,6 +499,9 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--out", default=None)
     args = parser.parse_args(argv)
 
+    if args.budget < 1 or args.num_predict < 1:
+        parser.error("--budget and --num-predict must be positive")
+
     selected = TASKS
     if args.tasks:
         wanted = {name.strip() for name in args.tasks.split(",")}
@@ -489,6 +511,8 @@ def main(argv: list[str] | None = None) -> int:
             parser.error(f"unknown task(s): {', '.join(sorted(missing))}")
 
     arms = [a.strip() for a in args.arms.split(",") if a.strip()]
+    if not arms or any(arm not in ("veritok", "python") for arm in arms):
+        parser.error("--arms must contain veritok and/or python")
     backend = Backend(args.model, args.api_base, args.api_key_env, num_predict=args.num_predict)
     runners = {"veritok": run_veritok_arm, "python": run_python_arm}
 
@@ -497,7 +521,9 @@ def main(argv: list[str] | None = None) -> int:
     for index, task in enumerate(selected, 1):
         for arm in arms:
             t0 = time.time()
+            history_start = len(backend.history)
             outcome = runners[arm](task, backend, args.budget)
+            outcome.generations = backend.history[history_start:]
             outcomes.append(outcome)
             mark = "PASS" if outcome.passed else f"FAIL {outcome.verdict}"
             print(

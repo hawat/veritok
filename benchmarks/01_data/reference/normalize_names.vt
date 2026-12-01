@@ -1,0 +1,6 @@
+f0 (text:S) -> [S] !p
+00: sp text "," : [S] !p
+01: mp 00 (s:S -> lo (tr s)) : [S] !p
+02: fl 01 (s:S -> != s "") : [S] !p
+03: srt 02 : [S] !p
+r 03

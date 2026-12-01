@@ -1,0 +1,5 @@
+f0 (nums:[I], weights:[I]) -> I !p
+00: rng (ln nums) : [I] !p
+01: mp 00 (i:I -> * (gt nums i) (gt weights i)) : [I] !p
+02: sm 01 : I !p
+r 02

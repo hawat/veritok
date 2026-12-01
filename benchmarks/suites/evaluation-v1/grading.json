@@ -1,0 +1,484 @@
+{
+  "clamped_sum": [
+    {
+      "args": [
+        [],
+        0,
+        1
+      ],
+      "expected": 0,
+      "events": []
+    },
+    {
+      "args": [
+        [
+          -9,
+          -2,
+          7
+        ],
+        -4,
+        -1
+      ],
+      "expected": -7,
+      "events": []
+    },
+    {
+      "args": [
+        [
+          1,
+          2
+        ],
+        3,
+        3
+      ],
+      "expected": 6,
+      "events": []
+    }
+  ],
+  "initials_join": [
+    {
+      "args": [
+        []
+      ],
+      "expected": "",
+      "events": []
+    },
+    {
+      "args": [
+        [
+          "  ",
+          "żółw",
+          "anna",
+          " bob"
+        ]
+      ],
+      "expected": "ŻAB",
+      "events": []
+    },
+    {
+      "args": [
+        [
+          "charlie",
+          "charlie"
+        ]
+      ],
+      "expected": "CC",
+      "events": []
+    }
+  ],
+  "positive_net": [
+    {
+      "args": [
+        []
+      ],
+      "expected": 0,
+      "events": []
+    },
+    {
+      "args": [
+        [
+          {},
+          {
+            "credit": 5
+          },
+          {
+            "credit": 2,
+            "debit": 8
+          }
+        ]
+      ],
+      "expected": 5,
+      "events": []
+    },
+    {
+      "args": [
+        [
+          {
+            "credit": -2,
+            "debit": -7
+          }
+        ]
+      ],
+      "expected": 5,
+      "events": []
+    }
+  ],
+  "compare_prices": [
+    {
+      "args": [
+        "C",
+        "A"
+      ],
+      "expected": 100,
+      "events": [
+        {
+          "tool": "price",
+          "args": [
+            "C"
+          ],
+          "write": false
+        },
+        {
+          "tool": "price",
+          "args": [
+            "A"
+          ],
+          "write": false
+        }
+      ]
+    },
+    {
+      "args": [
+        "B",
+        "B"
+      ],
+      "expected": 0,
+      "events": [
+        {
+          "tool": "price",
+          "args": [
+            "B"
+          ],
+          "write": false
+        },
+        {
+          "tool": "price",
+          "args": [
+            "B"
+          ],
+          "write": false
+        }
+      ]
+    },
+    {
+      "args": [
+        "B",
+        "C"
+      ],
+      "expected": 250,
+      "events": [
+        {
+          "tool": "price",
+          "args": [
+            "B"
+          ],
+          "write": false
+        },
+        {
+          "tool": "price",
+          "args": [
+            "C"
+          ],
+          "write": false
+        }
+      ]
+    }
+  ],
+  "discount_delivery": [
+    {
+      "args": [
+        5,
+        50
+      ],
+      "expected": 0,
+      "events": [
+        {
+          "tool": "shipping",
+          "args": [
+            5
+          ],
+          "write": false
+        },
+        {
+          "tool": "discount",
+          "args": [
+            0
+          ],
+          "write": false,
+          "kwargs": {
+            "pct": 50
+          }
+        }
+      ]
+    },
+    {
+      "args": [
+        1,
+        25
+      ],
+      "expected": 22,
+      "events": [
+        {
+          "tool": "shipping",
+          "args": [
+            1
+          ],
+          "write": false
+        },
+        {
+          "tool": "discount",
+          "args": [
+            30
+          ],
+          "write": false,
+          "kwargs": {
+            "pct": 25
+          }
+        }
+      ]
+    },
+    {
+      "args": [
+        0,
+        100
+      ],
+      "expected": 0,
+      "events": [
+        {
+          "tool": "shipping",
+          "args": [
+            0
+          ],
+          "write": false
+        },
+        {
+          "tool": "discount",
+          "args": [
+            30
+          ],
+          "write": false,
+          "kwargs": {
+            "pct": 100
+          }
+        }
+      ]
+    }
+  ],
+  "reservation_label": [
+    {
+      "args": [
+        "B",
+        3
+      ],
+      "expected": "R:B:3@750",
+      "events": [
+        {
+          "tool": "reserve",
+          "args": [
+            "B",
+            3
+          ],
+          "write": true
+        },
+        {
+          "tool": "price",
+          "args": [
+            "B"
+          ],
+          "write": false
+        }
+      ]
+    },
+    {
+      "args": [
+        "C",
+        1
+      ],
+      "expected": "R:C:1@0",
+      "events": [
+        {
+          "tool": "reserve",
+          "args": [
+            "C",
+            1
+          ],
+          "write": true
+        },
+        {
+          "tool": "price",
+          "args": [
+            "C"
+          ],
+          "write": false
+        }
+      ]
+    },
+    {
+      "args": [
+        "A",
+        0
+      ],
+      "expected": "R:A:0@0",
+      "events": [
+        {
+          "tool": "reserve",
+          "args": [
+            "A",
+            0
+          ],
+          "write": true
+        },
+        {
+          "tool": "price",
+          "args": [
+            "A"
+          ],
+          "write": false
+        }
+      ]
+    }
+  ],
+  "migrate_discount_input": [
+    {
+      "args": [
+        101,
+        25
+      ],
+      "expected": 75,
+      "events": [
+        {
+          "tool": "discount",
+          "args": [
+            101
+          ],
+          "write": false,
+          "kwargs": {
+            "pct": 25
+          }
+        }
+      ]
+    },
+    {
+      "args": [
+        100,
+        0
+      ],
+      "expected": 100,
+      "events": [
+        {
+          "tool": "discount",
+          "args": [
+            100
+          ],
+          "write": false,
+          "kwargs": {
+            "pct": 0
+          }
+        }
+      ]
+    },
+    {
+      "args": [
+        999,
+        100
+      ],
+      "expected": 0,
+      "events": [
+        {
+          "tool": "discount",
+          "args": [
+            999
+          ],
+          "write": false,
+          "kwargs": {
+            "pct": 100
+          }
+        }
+      ]
+    }
+  ],
+  "remove_reservation": [
+    {
+      "args": [
+        5
+      ],
+      "expected": 0,
+      "events": [
+        {
+          "tool": "shipping",
+          "args": [
+            5
+          ],
+          "write": false
+        }
+      ]
+    },
+    {
+      "args": [
+        0
+      ],
+      "expected": 30,
+      "events": [
+        {
+          "tool": "shipping",
+          "args": [
+            0
+          ],
+          "write": false
+        }
+      ]
+    },
+    {
+      "args": [
+        9
+      ],
+      "expected": 0,
+      "events": [
+        {
+          "tool": "shipping",
+          "args": [
+            9
+          ],
+          "write": false
+        }
+      ]
+    }
+  ],
+  "repair_shipping_type": [
+    {
+      "args": [
+        6
+      ],
+      "expected": 0,
+      "events": [
+        {
+          "tool": "shipping",
+          "args": [
+            6
+          ],
+          "write": false
+        }
+      ]
+    },
+    {
+      "args": [
+        0
+      ],
+      "expected": 30,
+      "events": [
+        {
+          "tool": "shipping",
+          "args": [
+            0
+          ],
+          "write": false
+        }
+      ]
+    },
+    {
+      "args": [
+        4
+      ],
+      "expected": 30,
+      "events": [
+        {
+          "tool": "shipping",
+          "args": [
+            4
+          ],
+          "write": false
+        }
+      ]
+    }
+  ]
+}

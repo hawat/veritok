@@ -144,7 +144,7 @@ The validator asks whether an inferred type `actual` may flow into a slot expect
 
 > **`Obj` is a dynamically checked type, not a hole in the type system.** Rule 3 lets `Obj` flow both ways, because otherwise unannotated Python functions (`math.sqrt`, `json.loads`) would be useless. In exchange, the VM verifies the declared type of **every** instruction, call argument and entry argument (`runtime_type_matches`), so an `Obj` that lied fails with a `TypeContractError` on exactly the line that declared it — not three lines later on an inscrutable operator error. Annotating the Python function moves that check from phase 2 to phase 1 (`Res[F]` instead of `Res`).
 >
-> Container checks are bounded to `MAX_CHECKED_ELEMENTS` (256) elements to keep the cost bounded, and `VeriTokVM(check_types=False)` turns them off entirely (roughly 20–40% faster on tight arithmetic).
+> Container checks inspect every element recursively. Their cost grows with payload size. `VeriTokVM(check_types=False)` disables runtime type checks.
 
 ---
 
@@ -384,3 +384,53 @@ r 02
 | `check_types` | `True` | Runtime verification of declared types (§3.2). |
 
 The depth limit alone is not enough: a function that calls itself twice inside one `?` branch fans out exponentially without ever going deeper than 64 frames (`fib(24)` is about 2.1 million steps; `fib(32)` takes minutes). The step budget is what makes executing generated code **finite** rather than merely shallow.
+
+### Execution boundary
+
+Time limits are cooperative: checked at expression boundaries and after successful host calls. They cannot interrupt a blocking Python callable or a single long-running native operation. There is no hard memory limit. Use a separate process with operating-system resource limits when hard isolation is required. External effects are trusted host declarations; determinism also depends on the registered functions and input values.
+
+## Application execution policy (additive, unreleased)
+
+`ExecutionPolicy` contains `allowed_tools` (qualified names), `allowed_effects` (`io`, `st`, `e`), `max_calls` (`None` or nonnegative integer), and `tool_call_limits` (nonnegative integers for granted names). Empty permissions deny external calls, including pure host calls. Pure language builtins remain available. Configured sets and limits are copied; the resulting object is immutable through its public fields.
+
+`VeriTokInterpreter.guarded()` supplies a deny-by-default policy. Passing `policy=` to `VeriTokInterpreter`, `StaticValidator` or `VeriTokVM` also enables enforcement. Omitting it from the legacy constructor preserves existing behavior. `run`, `compile_and_validate` and `diagnose` propagate the selected entry name into validation.
+
+Before execution the selected entry's declared effects must be a subset of the host ceiling. Every external call in the program, including helper and lambda bodies and unreachable branches, must name a granted tool with permitted manifest effects. This conservative validation does not infer reachability. Zero call limits are rejected statically. Program annotations never grant permissions and diagnostic hints do not recommend widening them in policy mode.
+
+At runtime the VM checks the selected entry and each external call's current manifest effects and grant before invoking it. Nested argument calls consume the same budget. Limits count attempted host invocations, including exceptions, and are shared across internal functions, collection operations, recursion and reentrant invocations of the same VM in the current execution context. Context cleanup runs on success and failure. Independent top-level runs reset call counters. Host calls into a separately configured interpreter are a separate trust boundary.
+
+Static denial raises `PolicyValidationError` (phase 1). Runtime denial raises `PolicyViolationError` (phase 2), before the denied host invocation. Runtime policy failures are not converted into `Err` by the bridge. Nonzero budgets are enforced during execution, so permitted effects can precede a later budget failure. No rollback is implied.
+
+The original steps 1-5 policy API is extended by the argument/context and compiled-plan rules below. Policies do not detect undeclared behavior inside trusted tools or turn cooperative resource limits into hard isolation.
+
+## Argument and context contracts (steps 6-8)
+
+`ArgumentRule(parameter, path=(), min_value=None, max_value=None, allowed_values=None, equals_context=None)` addresses a model parameter by name or source positional index. Paths address dictionaries by string key and lists/tuples by nonnegative index. Missing constrained fields deny a call. Bounds are inclusive finite numbers and exclude bool. Allowlist equality requires the exact scalar type. `equals_context` compares with `ExecutionContext.tenant_id` or a scalar context attribute.
+
+Rules are copied into immutable `ExecutionPolicy.argument_rules`, keyed by granted qualified tools. `require_context=True` rejects a missing context before execution. Static validation checks configured selectors, constant data and captured defaults; dynamic data is checked after evaluation and before invocation. Plan compilation also checks context-dependent constant values and requires every referenced context field to exist. Cyclic constrained data is rejected. Constrained ordinary dict/list/tuple arguments are copied before checking and invocation to keep caller mutations from changing authorized values; opaque host handles are not deep snapshots.
+
+`ExecutionContext` requires a nonempty tenant ID and immutable scalar attributes. Its `tenant_id` field cannot be shadowed in attributes. The VM accepts it only through the host API and prevents replacing it during reentrant execution of the same VM. Host context is explicitly injected into an inspectable keyword-only parameter named by `PyBridge.register(context_parameter=...)`. That parameter is absent from model-visible keyword arguments. Host adapters must perform resource access in the supplied scope; equality of a caller-supplied tenant field is not independent proof of record ownership.
+
+## Full tool contracts and dependency locks
+
+Legacy signature hashing and tokens retain the v0.3 format. `ManifestEntry.contract_document()` defines full schema 1 with the canonical signature, explicit nonempty `behavior_version` (default `"1"`), result-wrapping mode, parameter names/kinds, required keyword parameters, hidden context parameter and captured default values. Defaults use tagged scalar/container encodings, preserving list/tuple distinction, scalar type and dictionary insertion order. Docstrings are excluded. The SHA-256 digest is `entry.contract_digest`.
+
+Defaults are snapshotted at registration. Controlled calls bind and materialize those values explicitly, so changes to Python `__defaults__` or a source mutable default do not change the controlled call. Each invocation gets fresh supported mutable defaults. Unsupported opaque/nonfinite/cyclic defaults remain available to legacy/ordinary calls, but cannot form a full compiled contract; register an explicit wrapper. A compiled tool must have an inspectable signature. This metadata does not hash function code or observe undeclared semantic changes: the adapter owner must update `behavior_version`.
+
+`DependencyLock` schema 1 contains a language version and a mapping from used qualified tool names to full SHA-256 contract fingerprints. `Manifest.dependency_lock(names)` creates one; `to_dict()`/`from_dict()` provide a strict metadata round trip. Validating against a current manifest rejects missing or changed used dependencies and a changed language version. Recompilation with a supplied cache lock validates the reachable used subset and prunes unused lock entries; unrelated changes do not force invalidation.
+
+## Compiled execution plans
+
+`compile_plan(source, entry="f0", context=None, dependencies=None)` is a policy-controlled API even when invoked on a legacy interpreter: without a policy it grants no external capabilities. It captures the registry before validation, computes transitive user-function reachability including both branches and lambda bodies, validates that reachable program, and retains only its bindings/dependencies. Unreachable user functions are pruned. It requires runtime type checks and validates the frozen policy, context and limits.
+
+A `CompiledPlan` freezes its reachable AST/function table, binding table, policy, context, resource limits and dependency lock. Its fingerprint covers source bytes, entry, language version, full dependencies, policy, context and limits. It does not contain a signature of authorization. `to_dict()` is metadata only; no API reconstructs executable callables from it.
+
+`execute_plan(plan, args, context=...)` requires an actual host-created plan. A context-bound plan requires the current request context explicitly, identical to the compiled context. Before effects, current used contracts, policy, language version and resource configuration must match. Execution then uses a fresh VM with the captured bindings, not live registry lookups. A compatible re-registration cannot replace the captured callable. Registry changes during execution do not hot-swap bindings; a new incompatible version blocks the next execution. This is snapshot execution, not instantaneous revocation of an in-flight execution.
+
+The binding snapshot retains callable identities. It cannot freeze their mutable globals, closures, instance state, network services or database contents. Call budgets reset per top-level execution; argument denial, budget exhaustion or a later host failure does not roll back earlier permitted actions. Approval workflows, transaction protocols and idempotency are later work.
+
+## Structured diagnostics and optional model repair (unreleased)
+
+`VeriTokError.to_dict()` includes an additive stable `code` and a structured `details` mapping alongside the existing kind, phase, message and source location. Rendered text remains available for people. Specific codes include `VT_FILTER_PREDICATE`, `VT_RESULT_TYPE`, `VT_CALL_BINDING`, `VT_CONTRACT_STALE`, `VT_CONTEXT_REQUIRED`, and `VT_CONTEXT_FIELD`. Clients should tolerate new codes and detail keys. A filter predicate must return B; the diagnostic suggests `mp` for transformation without changing the program automatically.
+
+The optional `veritok_llm` module accepts complete sources or bounded replacements of existing instructions. It binds patches to a source digest, preserves labels and function scope, and revalidates the whole program. Repair does not widen host policies, run tools, or refresh stale cached dependency locks. Prompt profiles are guidance, not new language restrictions. Short patch IDs and contract hashes are not approval signatures. A compiled candidate still requires separate semantic validation and a host execution decision.

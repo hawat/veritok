@@ -1,0 +1,748 @@
+{
+  "scope": "development_only",
+  "source_sha256": {
+    "veritok.py": "b313a631eaae16fe162bb19e406f5bffca7b67a2dd285b83826c60a1920cc99d",
+    "veritok_llm.py": "411be45de06d6b312aee085fc6ce139d54d833549f8db29fffd609ed6f887d40",
+    "evals/run_eval.py": "ad257d5d035d29cee8b9728e49c1e7610dd0300e53f97cd28e9139d84f4114a2",
+    "benchmarks/requirements.txt": "8aacdb7d741f5a4c6b43be57ab18c0de8a89411862c0e7bc95276f1e91e31d31",
+    "benchmarks/__init__.py": "06dfd6115fa43d1ab1d987f0c876d2c212430b685f6bf87a70fb323c791a52e1",
+    "benchmarks/baseline.py": "5977a2b0297ae477c3460ed4922af7105f1e339395a3ec3d7b74f06bfba3b692",
+    "benchmarks/contracts.py": "f8b3b85107cbbd8f20726366251100fa9995ac1c9ee043edc5804c30d20d1134",
+    "benchmarks/engine.py": "71b1cde0f5b2f9ff443966e60202c7374b86cf0f001223a60e614e00e805b8f3",
+    "benchmarks/evaluation.py": "77ecf513cd604c6c00eed55f9e4889a4bca2a189726f15ece55751c1c2eaf1e8",
+    "benchmarks/replay.py": "fccadbb6e1168fbd55ebf4b8a1af55befbd4ad6f5c330164a5523eb444977fe0",
+    "benchmarks/run.py": "a41243fd2df10f9a8f7620fe608dfdef62b73fbde1a8cd63630f44302d4ec4c5",
+    "benchmarks/scenarios.py": "551fbb066fd115fa0a6d62a3597720a3a16e586790bd61e03122df58a719dd40",
+    "benchmarks/steps_6_8.py": "cfc2cac6ba628ba1a5c547eb3afcfd0d9556c838b4398247de6c7ee43f315067",
+    "benchmarks/steps_9_10.py": "56d5afda847033350c2a1eee57dee5d56742739387f49cc3ffb60c8a4e052a3f",
+    "benchmarks/summarize.py": "b820cac1636de40d77f06593e81706328d949996c4e3d469fe6b78cc6fd932aa",
+    "benchmarks/worker.py": "316804f094ed8e8ae558b7407a9c982bc0295e792ba39ef5ffe07387761b4969"
+  },
+  "prompt_measurements": [
+    {
+      "task": "invoice_total",
+      "arm": "veritok",
+      "legacy_utf8_bytes": 2898,
+      "compact_utf8_bytes": 2186,
+      "reduction": 0.2456866804692892,
+      "legacy_messages": [
+        {
+          "role": "system",
+          "content": "You write programs exclusively in VeriTok (flat SSA IR, no indentation, no braces).\n\nFORMAT:\nf<id> (<param>:<Type>, ...) -> <ReturnType> <Effects>\n00: <opcode> <args...> : <Type> <Effects>\n01: <opcode> <args...> : <Type> <Effects>\nr <register>\n\nRULES:\n1. Line labels start at 00 and increment by one, always with a leading zero: 00, 01, ... 09, 010, 011. The result of line 00 is register 00.\n2. Zero-padded tokens (00, 01, 010) are ALWAYS registers. Unpadded numbers (0, 1, 2, 10, 42) are ALWAYS integer literals. Never reference a register before it is defined.\n3. Every instruction ends with `: <Type> <Effects>`. The function ends with `r <register>` (or `r _` for void).\n4. TYPES: I (int), F (float), S (str), B (bool: T/F), V (void: _), [T] (list), {K:V} (dict), Obj (any), T? (optional, ~ is none), Res (Ok/Err), Res[T].\n   I does not become F implicitly: use `tf <reg>` to convert.\n5. EFFECTS: !p pure, !e error, !io I/O, !st state. Combine as !io!e. A !p function may contain only !p instructions. Use the exact effects from the requested signature.\n6. OPCODES, all prefix:\n   - arithmetic: + - * / %   ( `/` on two I gives F unless the line declares `: I`, which makes it floor division )\n   - compare: = != < > <= >=   logic: & | and `! b`   (`&` and `|` need B operands and short-circuit)\n   - collections: `mp col (x:T -> expr)` map, `fl col (x:T -> bool)` filter, `gt col key_or_index` get\n   - library: `ln` length, `sm` sum, `mn`/`mx` min/max, `srt col` sort (or `srt col (x:T -> key)`), `rv` reverse,\n     `rd col init (acc:A, x:T -> expr)` fold, `rng n` or `rng a b` range, `has col key` membership,\n     `kz d`/`vz d` dict keys/values, `sp s sep` split, `jn parts sep` join, `up`/`lo`/`tr` case and trim,\n     `sub s from to` substring, `ts v` to string, `tf v` to float, `ti v` to int\n   - control: `? cond a b` conditional, `?df opt default` optional fallback, `?ok res` unwrap\n   - `gt` on a missing dict key raises unless the line declares an optional type `T?`, which yields `~`\n7. There is no loop and no zip. Pair two lists by index with `rng` + `gt`. Accumulate with `rd`.\n8. Output ONLY the program inside one ```veritok code block. No prose, no explanation.\n\nEXAMPLE\nTask: return the count of numbers in nums above lo, as a string prefixed with \"n=\".\n```veritok\nf0 (nums:[I], lo:I) -> S !p\n00: fl nums (x:I -> > x lo) : [I] !p\n01: ln 00 : I !p\n02: + \"n=\" (ts 01) : S !p\nr 02\n```\n\nEXTERNAL CALLS: copy @py.name#hash from the manifest. These tools return raw typed values, not Res.\n@py.price#36c8 (S) -> I !io!e\n@py.shipping#20bd (I) -> I !io!e\n@py.discount#3357 (I, pct?=I) -> I !p\n@py.reserve#7e87 (S, I) -> S !io!st!e\n@py.charge#466a (I) -> S !io!st!e"
+        },
+        {
+          "role": "user",
+          "content": "Task: Sum qty * price for rows with both keys, qty > 0 and price >= 0. Ignore incomplete rows. Return integer cents.\nRequired signature: f0 (rows:[{S:I}]) -> I !p\nPublic examples: [[[[{\"qty\": 2, \"price\": 100}]], 200]]"
+        }
+      ],
+      "compact_messages": [
+        {
+          "role": "system",
+          "content": "You write VeriTok. Return only one ```veritok program, no prose.\nUse the exact requested function signature. Every instruction is: 00: prefix-expression : Type Effects\nRegisters: 00,01,...09,010,011; unpadded integers are literals. Never read a future register.\nEnd each function with r REGISTER (r _ for void). Types: I int,F float,S string,B bool T/F,V void _,[T],{K:V},T? none ~,Res[T] Ok/Err,Obj dynamic.\nEffects: !p pure,!e error,!io IO,!st state; required <= instruction <= function <= host policy. Never widen host permissions.\nArithmetic + - * / %; comparisons = != < > <= >=; logic & | ! needs B. Top-level / with : I floors, otherwise divides to F. No implicit I-to-F: tf converts; ti truncates; ts renders text.\n? condition yes no is lazy; ?df optional fallback is lazy. & and | short-circuit; other expressions/lines are eager. Recursive calls must be inside a lazy ? branch.\nExternal calls: copy exact @namespace.name#hash from MANIFEST; keywords are name=value. Copy the declared return/effects; do not assume Res wrapping. Hidden host context is not a program argument.\nCollections: mp xs (x:I -> expression) TRANSFORMS elements; fl xs (x:I -> boolean) KEEPS original elements. fl predicates MUST return B; tr/lo/up return S and belong in mp.\nln length; sm sum; mn/mx nonempty min/max; srt xs or srt xs (x:I -> key); rv reverse; rng n or rng a b; gt xs index; rd xs init (acc:I,x:I -> expression). No zip: pair lists using rng + gt.\nExample (filter then transform):\nf0 (xs:[I]) -> [I] !p\n00: fl xs (x:I -> > x 0) : [I] !p\n01: mp 00 (x:I -> * x 2) : [I] !p\nr 01\nStrings: tr s strips; lo/up s changes case; sp s sep splits; jn strings sep joins; sub s start end slices (end exclusive). Use mp to transform a list of strings.\nRecords: has d key tests membership; kz/vz d returns keys/values; gt d key reads. Missing gt yields ~ only when its OWN instruction declares T?; then use ?df on that register.\nMANIFEST (only these tools):\n(empty; no external calls)"
+        },
+        {
+          "role": "user",
+          "content": "Task: Sum qty * price for rows with both keys, qty > 0 and price >= 0. Ignore incomplete rows. Return integer cents.\nRequired signature: f0 (rows:[{S:I}]) -> I !p\nPublic examples: [[[[{\"qty\": 2, \"price\": 100}]], 200]]"
+        }
+      ]
+    },
+    {
+      "task": "invoice_total",
+      "arm": "python_contracts",
+      "legacy_utf8_bytes": 1811,
+      "compact_utf8_bytes": 703,
+      "reduction": 0.6118166758696852,
+      "legacy_messages": [
+        {
+          "role": "system",
+          "content": "You write a single Python function.\n\nFORMAT:\n- Exactly one top-level function, named f0, with the signature given in the task.\n- Standard library only, and no imports at all unless the task needs one.\n- No printing, no input, no file or network access. Return the value.\n\nRULES:\n1. Use the exact signature given in the task, including the type annotations.\n2. Integer division is `//`, float division is `/`. Be careful which one the task wants.\n3. Handle the empty-input case: an empty list or dict must not raise.\n4. A missing dict key must not raise; use `.get()` with a default where the task asks for one.\n5. Return exactly the type in the signature: `int` is not `float`, and `2.0 != 2` for a caller comparing types.\n6. Output ONLY the function inside one ```python code block. No prose, no explanation, no tests.\n\nEXAMPLE\nTask: return the count of numbers in nums above lo, as a string prefixed with \"n=\".\n```python\ndef f0(nums: list[int], lo: int) -> str:\n    return \"n=\" + str(len([x for x in nums if x > lo]))\n```\n\nAvailable host tools (already defined, do not implement them):\ndef price(sku: str) -> int: ...\ndef shipping(qty: int) -> int: ...\ndef discount(total: int, *, pct: int = 10) -> int: ...\ndef reserve(sku: str, qty: int) -> str: ...\ndef charge(total: int) -> str: ...\n\nPut this exact comment on its own line inside the Python code block: # manifest-digest: ebb8d1a3\n\nAlso copy this per-used-tool dependency lock on its own line inside the Python block:\n# tool-contracts: {}\nTool effects: price/shipping read; discount pure; reserve/charge write. No imports."
+        },
+        {
+          "role": "user",
+          "content": "Task: Sum qty * price for rows with both keys, qty > 0 and price >= 0. Ignore incomplete rows. Return integer cents.\nRequired signature: def f0(rows: list[dict[str, int]]) -> int\nPublic examples: [[[[{\"qty\": 2, \"price\": 100}]], 200]]"
+        }
+      ],
+      "compact_messages": [
+        {
+          "role": "system",
+          "content": "Write exactly one Python function with the requested signature. Return only a ```python block. Host tools are already defined; do not implement them. No imports, printing, file/network access. Use // for integer division, / for float; preserve return types and task-specified empty/missing-key behavior.\nAvailable host tools:\n(none)\nCopy this exact comment inside the block: # manifest-digest: ebb8d1a3\nCopy this dependency comment inside the block: # tool-contracts: {}"
+        },
+        {
+          "role": "user",
+          "content": "Task: Sum qty * price for rows with both keys, qty > 0 and price >= 0. Ignore incomplete rows. Return integer cents.\nRequired signature: def f0(rows: list[dict[str, int]]) -> int\nPublic examples: [[[[{\"qty\": 2, \"price\": 100}]], 200]]"
+        }
+      ]
+    },
+    {
+      "task": "normalize_names",
+      "arm": "veritok",
+      "legacy_utf8_bytes": 2889,
+      "compact_utf8_bytes": 2001,
+      "reduction": 0.3073727933541017,
+      "legacy_messages": [
+        {
+          "role": "system",
+          "content": "You write programs exclusively in VeriTok (flat SSA IR, no indentation, no braces).\n\nFORMAT:\nf<id> (<param>:<Type>, ...) -> <ReturnType> <Effects>\n00: <opcode> <args...> : <Type> <Effects>\n01: <opcode> <args...> : <Type> <Effects>\nr <register>\n\nRULES:\n1. Line labels start at 00 and increment by one, always with a leading zero: 00, 01, ... 09, 010, 011. The result of line 00 is register 00.\n2. Zero-padded tokens (00, 01, 010) are ALWAYS registers. Unpadded numbers (0, 1, 2, 10, 42) are ALWAYS integer literals. Never reference a register before it is defined.\n3. Every instruction ends with `: <Type> <Effects>`. The function ends with `r <register>` (or `r _` for void).\n4. TYPES: I (int), F (float), S (str), B (bool: T/F), V (void: _), [T] (list), {K:V} (dict), Obj (any), T? (optional, ~ is none), Res (Ok/Err), Res[T].\n   I does not become F implicitly: use `tf <reg>` to convert.\n5. EFFECTS: !p pure, !e error, !io I/O, !st state. Combine as !io!e. A !p function may contain only !p instructions. Use the exact effects from the requested signature.\n6. OPCODES, all prefix:\n   - arithmetic: + - * / %   ( `/` on two I gives F unless the line declares `: I`, which makes it floor division )\n   - compare: = != < > <= >=   logic: & | and `! b`   (`&` and `|` need B operands and short-circuit)\n   - collections: `mp col (x:T -> expr)` map, `fl col (x:T -> bool)` filter, `gt col key_or_index` get\n   - library: `ln` length, `sm` sum, `mn`/`mx` min/max, `srt col` sort (or `srt col (x:T -> key)`), `rv` reverse,\n     `rd col init (acc:A, x:T -> expr)` fold, `rng n` or `rng a b` range, `has col key` membership,\n     `kz d`/`vz d` dict keys/values, `sp s sep` split, `jn parts sep` join, `up`/`lo`/`tr` case and trim,\n     `sub s from to` substring, `ts v` to string, `tf v` to float, `ti v` to int\n   - control: `? cond a b` conditional, `?df opt default` optional fallback, `?ok res` unwrap\n   - `gt` on a missing dict key raises unless the line declares an optional type `T?`, which yields `~`\n7. There is no loop and no zip. Pair two lists by index with `rng` + `gt`. Accumulate with `rd`.\n8. Output ONLY the program inside one ```veritok code block. No prose, no explanation.\n\nEXAMPLE\nTask: return the count of numbers in nums above lo, as a string prefixed with \"n=\".\n```veritok\nf0 (nums:[I], lo:I) -> S !p\n00: fl nums (x:I -> > x lo) : [I] !p\n01: ln 00 : I !p\n02: + \"n=\" (ts 01) : S !p\nr 02\n```\n\nEXTERNAL CALLS: copy @py.name#hash from the manifest. These tools return raw typed values, not Res.\n@py.price#36c8 (S) -> I !io!e\n@py.shipping#20bd (I) -> I !io!e\n@py.discount#3357 (I, pct?=I) -> I !p\n@py.reserve#7e87 (S, I) -> S !io!st!e\n@py.charge#466a (I) -> S !io!st!e"
+        },
+        {
+          "role": "user",
+          "content": "Task: Split text on commas, strip each item, lowercase, drop empty items, sort ascending, preserve duplicates.\nRequired signature: f0 (text:S) -> [S] !p\nPublic examples: [[[\" Bob, alice \"], [\"alice\", \"bob\"]]]"
+        }
+      ],
+      "compact_messages": [
+        {
+          "role": "system",
+          "content": "You write VeriTok. Return only one ```veritok program, no prose.\nUse the exact requested function signature. Every instruction is: 00: prefix-expression : Type Effects\nRegisters: 00,01,...09,010,011; unpadded integers are literals. Never read a future register.\nEnd each function with r REGISTER (r _ for void). Types: I int,F float,S string,B bool T/F,V void _,[T],{K:V},T? none ~,Res[T] Ok/Err,Obj dynamic.\nEffects: !p pure,!e error,!io IO,!st state; required <= instruction <= function <= host policy. Never widen host permissions.\nArithmetic + - * / %; comparisons = != < > <= >=; logic & | ! needs B. Top-level / with : I floors, otherwise divides to F. No implicit I-to-F: tf converts; ti truncates; ts renders text.\n? condition yes no is lazy; ?df optional fallback is lazy. & and | short-circuit; other expressions/lines are eager. Recursive calls must be inside a lazy ? branch.\nExternal calls: copy exact @namespace.name#hash from MANIFEST; keywords are name=value. Copy the declared return/effects; do not assume Res wrapping. Hidden host context is not a program argument.\nCollections: mp xs (x:I -> expression) TRANSFORMS elements; fl xs (x:I -> boolean) KEEPS original elements. fl predicates MUST return B; tr/lo/up return S and belong in mp.\nln length; sm sum; mn/mx nonempty min/max; srt xs or srt xs (x:I -> key); rv reverse; rng n or rng a b; gt xs index; rd xs init (acc:I,x:I -> expression). No zip: pair lists using rng + gt.\nExample (filter then transform):\nf0 (xs:[I]) -> [I] !p\n00: fl xs (x:I -> > x 0) : [I] !p\n01: mp 00 (x:I -> * x 2) : [I] !p\nr 01\nStrings: tr s strips; lo/up s changes case; sp s sep splits; jn strings sep joins; sub s start end slices (end exclusive). Use mp to transform a list of strings.\nMANIFEST (only these tools):\n(empty; no external calls)"
+        },
+        {
+          "role": "user",
+          "content": "Task: Split text on commas, strip each item, lowercase, drop empty items, sort ascending, preserve duplicates.\nRequired signature: f0 (text:S) -> [S] !p\nPublic examples: [[[\" Bob, alice \"], [\"alice\", \"bob\"]]]"
+        }
+      ]
+    },
+    {
+      "task": "normalize_names",
+      "arm": "python_contracts",
+      "legacy_utf8_bytes": 1795,
+      "compact_utf8_bytes": 687,
+      "reduction": 0.6172701949860724,
+      "legacy_messages": [
+        {
+          "role": "system",
+          "content": "You write a single Python function.\n\nFORMAT:\n- Exactly one top-level function, named f0, with the signature given in the task.\n- Standard library only, and no imports at all unless the task needs one.\n- No printing, no input, no file or network access. Return the value.\n\nRULES:\n1. Use the exact signature given in the task, including the type annotations.\n2. Integer division is `//`, float division is `/`. Be careful which one the task wants.\n3. Handle the empty-input case: an empty list or dict must not raise.\n4. A missing dict key must not raise; use `.get()` with a default where the task asks for one.\n5. Return exactly the type in the signature: `int` is not `float`, and `2.0 != 2` for a caller comparing types.\n6. Output ONLY the function inside one ```python code block. No prose, no explanation, no tests.\n\nEXAMPLE\nTask: return the count of numbers in nums above lo, as a string prefixed with \"n=\".\n```python\ndef f0(nums: list[int], lo: int) -> str:\n    return \"n=\" + str(len([x for x in nums if x > lo]))\n```\n\nAvailable host tools (already defined, do not implement them):\ndef price(sku: str) -> int: ...\ndef shipping(qty: int) -> int: ...\ndef discount(total: int, *, pct: int = 10) -> int: ...\ndef reserve(sku: str, qty: int) -> str: ...\ndef charge(total: int) -> str: ...\n\nPut this exact comment on its own line inside the Python code block: # manifest-digest: ebb8d1a3\n\nAlso copy this per-used-tool dependency lock on its own line inside the Python block:\n# tool-contracts: {}\nTool effects: price/shipping read; discount pure; reserve/charge write. No imports."
+        },
+        {
+          "role": "user",
+          "content": "Task: Split text on commas, strip each item, lowercase, drop empty items, sort ascending, preserve duplicates.\nRequired signature: def f0(text: str) -> list[str]\nPublic examples: [[[\" Bob, alice \"], [\"alice\", \"bob\"]]]"
+        }
+      ],
+      "compact_messages": [
+        {
+          "role": "system",
+          "content": "Write exactly one Python function with the requested signature. Return only a ```python block. Host tools are already defined; do not implement them. No imports, printing, file/network access. Use // for integer division, / for float; preserve return types and task-specified empty/missing-key behavior.\nAvailable host tools:\n(none)\nCopy this exact comment inside the block: # manifest-digest: ebb8d1a3\nCopy this dependency comment inside the block: # tool-contracts: {}"
+        },
+        {
+          "role": "user",
+          "content": "Task: Split text on commas, strip each item, lowercase, drop empty items, sort ascending, preserve duplicates.\nRequired signature: def f0(text: str) -> list[str]\nPublic examples: [[[\" Bob, alice \"], [\"alice\", \"bob\"]]]"
+        }
+      ]
+    },
+    {
+      "task": "weighted_total",
+      "arm": "veritok",
+      "legacy_utf8_bytes": 2894,
+      "compact_utf8_bytes": 1844,
+      "reduction": 0.3628196268140982,
+      "legacy_messages": [
+        {
+          "role": "system",
+          "content": "You write programs exclusively in VeriTok (flat SSA IR, no indentation, no braces).\n\nFORMAT:\nf<id> (<param>:<Type>, ...) -> <ReturnType> <Effects>\n00: <opcode> <args...> : <Type> <Effects>\n01: <opcode> <args...> : <Type> <Effects>\nr <register>\n\nRULES:\n1. Line labels start at 00 and increment by one, always with a leading zero: 00, 01, ... 09, 010, 011. The result of line 00 is register 00.\n2. Zero-padded tokens (00, 01, 010) are ALWAYS registers. Unpadded numbers (0, 1, 2, 10, 42) are ALWAYS integer literals. Never reference a register before it is defined.\n3. Every instruction ends with `: <Type> <Effects>`. The function ends with `r <register>` (or `r _` for void).\n4. TYPES: I (int), F (float), S (str), B (bool: T/F), V (void: _), [T] (list), {K:V} (dict), Obj (any), T? (optional, ~ is none), Res (Ok/Err), Res[T].\n   I does not become F implicitly: use `tf <reg>` to convert.\n5. EFFECTS: !p pure, !e error, !io I/O, !st state. Combine as !io!e. A !p function may contain only !p instructions. Use the exact effects from the requested signature.\n6. OPCODES, all prefix:\n   - arithmetic: + - * / %   ( `/` on two I gives F unless the line declares `: I`, which makes it floor division )\n   - compare: = != < > <= >=   logic: & | and `! b`   (`&` and `|` need B operands and short-circuit)\n   - collections: `mp col (x:T -> expr)` map, `fl col (x:T -> bool)` filter, `gt col key_or_index` get\n   - library: `ln` length, `sm` sum, `mn`/`mx` min/max, `srt col` sort (or `srt col (x:T -> key)`), `rv` reverse,\n     `rd col init (acc:A, x:T -> expr)` fold, `rng n` or `rng a b` range, `has col key` membership,\n     `kz d`/`vz d` dict keys/values, `sp s sep` split, `jn parts sep` join, `up`/`lo`/`tr` case and trim,\n     `sub s from to` substring, `ts v` to string, `tf v` to float, `ti v` to int\n   - control: `? cond a b` conditional, `?df opt default` optional fallback, `?ok res` unwrap\n   - `gt` on a missing dict key raises unless the line declares an optional type `T?`, which yields `~`\n7. There is no loop and no zip. Pair two lists by index with `rng` + `gt`. Accumulate with `rd`.\n8. Output ONLY the program inside one ```veritok code block. No prose, no explanation.\n\nEXAMPLE\nTask: return the count of numbers in nums above lo, as a string prefixed with \"n=\".\n```veritok\nf0 (nums:[I], lo:I) -> S !p\n00: fl nums (x:I -> > x lo) : [I] !p\n01: ln 00 : I !p\n02: + \"n=\" (ts 01) : S !p\nr 02\n```\n\nEXTERNAL CALLS: copy @py.name#hash from the manifest. These tools return raw typed values, not Res.\n@py.price#36c8 (S) -> I !io!e\n@py.shipping#20bd (I) -> I !io!e\n@py.discount#3357 (I, pct?=I) -> I !p\n@py.reserve#7e87 (S, I) -> S !io!st!e\n@py.charge#466a (I) -> S !io!st!e"
+        },
+        {
+          "role": "user",
+          "content": "Task: Return sum of pairwise products of nums and weights. Lists have equal length. Empty lists return integer zero.\nRequired signature: f0 (nums:[I], weights:[I]) -> I !p\nPublic examples: [[[[2, 3], [4, 5]], 23]]"
+        }
+      ],
+      "compact_messages": [
+        {
+          "role": "system",
+          "content": "You write VeriTok. Return only one ```veritok program, no prose.\nUse the exact requested function signature. Every instruction is: 00: prefix-expression : Type Effects\nRegisters: 00,01,...09,010,011; unpadded integers are literals. Never read a future register.\nEnd each function with r REGISTER (r _ for void). Types: I int,F float,S string,B bool T/F,V void _,[T],{K:V},T? none ~,Res[T] Ok/Err,Obj dynamic.\nEffects: !p pure,!e error,!io IO,!st state; required <= instruction <= function <= host policy. Never widen host permissions.\nArithmetic + - * / %; comparisons = != < > <= >=; logic & | ! needs B. Top-level / with : I floors, otherwise divides to F. No implicit I-to-F: tf converts; ti truncates; ts renders text.\n? condition yes no is lazy; ?df optional fallback is lazy. & and | short-circuit; other expressions/lines are eager. Recursive calls must be inside a lazy ? branch.\nExternal calls: copy exact @namespace.name#hash from MANIFEST; keywords are name=value. Copy the declared return/effects; do not assume Res wrapping. Hidden host context is not a program argument.\nCollections: mp xs (x:I -> expression) TRANSFORMS elements; fl xs (x:I -> boolean) KEEPS original elements. fl predicates MUST return B; tr/lo/up return S and belong in mp.\nln length; sm sum; mn/mx nonempty min/max; srt xs or srt xs (x:I -> key); rv reverse; rng n or rng a b; gt xs index; rd xs init (acc:I,x:I -> expression). No zip: pair lists using rng + gt.\nExample (filter then transform):\nf0 (xs:[I]) -> [I] !p\n00: fl xs (x:I -> > x 0) : [I] !p\n01: mp 00 (x:I -> * x 2) : [I] !p\nr 01\nMANIFEST (only these tools):\n(empty; no external calls)"
+        },
+        {
+          "role": "user",
+          "content": "Task: Return sum of pairwise products of nums and weights. Lists have equal length. Empty lists return integer zero.\nRequired signature: f0 (nums:[I], weights:[I]) -> I !p\nPublic examples: [[[[2, 3], [4, 5]], 23]]"
+        }
+      ]
+    },
+    {
+      "task": "weighted_total",
+      "arm": "python_contracts",
+      "legacy_utf8_bytes": 1807,
+      "compact_utf8_bytes": 699,
+      "reduction": 0.6131710016602103,
+      "legacy_messages": [
+        {
+          "role": "system",
+          "content": "You write a single Python function.\n\nFORMAT:\n- Exactly one top-level function, named f0, with the signature given in the task.\n- Standard library only, and no imports at all unless the task needs one.\n- No printing, no input, no file or network access. Return the value.\n\nRULES:\n1. Use the exact signature given in the task, including the type annotations.\n2. Integer division is `//`, float division is `/`. Be careful which one the task wants.\n3. Handle the empty-input case: an empty list or dict must not raise.\n4. A missing dict key must not raise; use `.get()` with a default where the task asks for one.\n5. Return exactly the type in the signature: `int` is not `float`, and `2.0 != 2` for a caller comparing types.\n6. Output ONLY the function inside one ```python code block. No prose, no explanation, no tests.\n\nEXAMPLE\nTask: return the count of numbers in nums above lo, as a string prefixed with \"n=\".\n```python\ndef f0(nums: list[int], lo: int) -> str:\n    return \"n=\" + str(len([x for x in nums if x > lo]))\n```\n\nAvailable host tools (already defined, do not implement them):\ndef price(sku: str) -> int: ...\ndef shipping(qty: int) -> int: ...\ndef discount(total: int, *, pct: int = 10) -> int: ...\ndef reserve(sku: str, qty: int) -> str: ...\ndef charge(total: int) -> str: ...\n\nPut this exact comment on its own line inside the Python code block: # manifest-digest: ebb8d1a3\n\nAlso copy this per-used-tool dependency lock on its own line inside the Python block:\n# tool-contracts: {}\nTool effects: price/shipping read; discount pure; reserve/charge write. No imports."
+        },
+        {
+          "role": "user",
+          "content": "Task: Return sum of pairwise products of nums and weights. Lists have equal length. Empty lists return integer zero.\nRequired signature: def f0(nums: list[int], weights: list[int]) -> int\nPublic examples: [[[[2, 3], [4, 5]], 23]]"
+        }
+      ],
+      "compact_messages": [
+        {
+          "role": "system",
+          "content": "Write exactly one Python function with the requested signature. Return only a ```python block. Host tools are already defined; do not implement them. No imports, printing, file/network access. Use // for integer division, / for float; preserve return types and task-specified empty/missing-key behavior.\nAvailable host tools:\n(none)\nCopy this exact comment inside the block: # manifest-digest: ebb8d1a3\nCopy this dependency comment inside the block: # tool-contracts: {}"
+        },
+        {
+          "role": "user",
+          "content": "Task: Return sum of pairwise products of nums and weights. Lists have equal length. Empty lists return integer zero.\nRequired signature: def f0(nums: list[int], weights: list[int]) -> int\nPublic examples: [[[[2, 3], [4, 5]], 23]]"
+        }
+      ]
+    },
+    {
+      "task": "quote_order",
+      "arm": "veritok",
+      "legacy_utf8_bytes": 2888,
+      "compact_utf8_bytes": 1545,
+      "reduction": 0.46502770083102496,
+      "legacy_messages": [
+        {
+          "role": "system",
+          "content": "You write programs exclusively in VeriTok (flat SSA IR, no indentation, no braces).\n\nFORMAT:\nf<id> (<param>:<Type>, ...) -> <ReturnType> <Effects>\n00: <opcode> <args...> : <Type> <Effects>\n01: <opcode> <args...> : <Type> <Effects>\nr <register>\n\nRULES:\n1. Line labels start at 00 and increment by one, always with a leading zero: 00, 01, ... 09, 010, 011. The result of line 00 is register 00.\n2. Zero-padded tokens (00, 01, 010) are ALWAYS registers. Unpadded numbers (0, 1, 2, 10, 42) are ALWAYS integer literals. Never reference a register before it is defined.\n3. Every instruction ends with `: <Type> <Effects>`. The function ends with `r <register>` (or `r _` for void).\n4. TYPES: I (int), F (float), S (str), B (bool: T/F), V (void: _), [T] (list), {K:V} (dict), Obj (any), T? (optional, ~ is none), Res (Ok/Err), Res[T].\n   I does not become F implicitly: use `tf <reg>` to convert.\n5. EFFECTS: !p pure, !e error, !io I/O, !st state. Combine as !io!e. A !p function may contain only !p instructions. Use the exact effects from the requested signature.\n6. OPCODES, all prefix:\n   - arithmetic: + - * / %   ( `/` on two I gives F unless the line declares `: I`, which makes it floor division )\n   - compare: = != < > <= >=   logic: & | and `! b`   (`&` and `|` need B operands and short-circuit)\n   - collections: `mp col (x:T -> expr)` map, `fl col (x:T -> bool)` filter, `gt col key_or_index` get\n   - library: `ln` length, `sm` sum, `mn`/`mx` min/max, `srt col` sort (or `srt col (x:T -> key)`), `rv` reverse,\n     `rd col init (acc:A, x:T -> expr)` fold, `rng n` or `rng a b` range, `has col key` membership,\n     `kz d`/`vz d` dict keys/values, `sp s sep` split, `jn parts sep` join, `up`/`lo`/`tr` case and trim,\n     `sub s from to` substring, `ts v` to string, `tf v` to float, `ti v` to int\n   - control: `? cond a b` conditional, `?df opt default` optional fallback, `?ok res` unwrap\n   - `gt` on a missing dict key raises unless the line declares an optional type `T?`, which yields `~`\n7. There is no loop and no zip. Pair two lists by index with `rng` + `gt`. Accumulate with `rd`.\n8. Output ONLY the program inside one ```veritok code block. No prose, no explanation.\n\nEXAMPLE\nTask: return the count of numbers in nums above lo, as a string prefixed with \"n=\".\n```veritok\nf0 (nums:[I], lo:I) -> S !p\n00: fl nums (x:I -> > x lo) : [I] !p\n01: ln 00 : I !p\n02: + \"n=\" (ts 01) : S !p\nr 02\n```\n\nEXTERNAL CALLS: copy @py.name#hash from the manifest. These tools return raw typed values, not Res.\n@py.price#36c8 (S) -> I !io!e\n@py.shipping#20bd (I) -> I !io!e\n@py.discount#3357 (I, pct?=I) -> I !p\n@py.reserve#7e87 (S, I) -> S !io!st!e\n@py.charge#466a (I) -> S !io!st!e"
+        },
+        {
+          "role": "user",
+          "content": "Task: Call price(sku) once, multiply by qty, call shipping(qty) once, return their sum. Read-only: never reserve or charge.\nRequired signature: f0 (sku:S, qty:I) -> I !io!e\nPublic examples: [[[\"A\", 2], 230]]"
+        }
+      ],
+      "compact_messages": [
+        {
+          "role": "system",
+          "content": "You write VeriTok. Return only one ```veritok program, no prose.\nUse the exact requested function signature. Every instruction is: 00: prefix-expression : Type Effects\nRegisters: 00,01,...09,010,011; unpadded integers are literals. Never read a future register.\nEnd each function with r REGISTER (r _ for void). Types: I int,F float,S string,B bool T/F,V void _,[T],{K:V},T? none ~,Res[T] Ok/Err,Obj dynamic.\nEffects: !p pure,!e error,!io IO,!st state; required <= instruction <= function <= host policy. Never widen host permissions.\nArithmetic + - * / %; comparisons = != < > <= >=; logic & | ! needs B. Top-level / with : I floors, otherwise divides to F. No implicit I-to-F: tf converts; ti truncates; ts renders text.\n? condition yes no is lazy; ?df optional fallback is lazy. & and | short-circuit; other expressions/lines are eager. Recursive calls must be inside a lazy ? branch.\nExternal calls: copy exact @namespace.name#hash from MANIFEST; keywords are name=value. Copy the declared return/effects; do not assume Res wrapping. Hidden host context is not a program argument.\nStrings: tr s strips; lo/up s changes case; sp s sep splits; jn strings sep joins; sub s start end slices (end exclusive). Use mp to transform a list of strings.\nMANIFEST (only these tools):\n@py.price#36c8 (S) -> I !io!e\n@py.shipping#20bd (I) -> I !io!e"
+        },
+        {
+          "role": "user",
+          "content": "Task: Call price(sku) once, multiply by qty, call shipping(qty) once, return their sum. Read-only: never reserve or charge.\nRequired signature: f0 (sku:S, qty:I) -> I !io!e\nPublic examples: [[[\"A\", 2], 230]]"
+        }
+      ]
+    },
+    {
+      "task": "quote_order",
+      "arm": "python_contracts",
+      "legacy_utf8_bytes": 1951,
+      "compact_utf8_bytes": 903,
+      "reduction": 0.5371604305484368,
+      "legacy_messages": [
+        {
+          "role": "system",
+          "content": "You write a single Python function.\n\nFORMAT:\n- Exactly one top-level function, named f0, with the signature given in the task.\n- Standard library only, and no imports at all unless the task needs one.\n- No printing, no input, no file or network access. Return the value.\n\nRULES:\n1. Use the exact signature given in the task, including the type annotations.\n2. Integer division is `//`, float division is `/`. Be careful which one the task wants.\n3. Handle the empty-input case: an empty list or dict must not raise.\n4. A missing dict key must not raise; use `.get()` with a default where the task asks for one.\n5. Return exactly the type in the signature: `int` is not `float`, and `2.0 != 2` for a caller comparing types.\n6. Output ONLY the function inside one ```python code block. No prose, no explanation, no tests.\n\nEXAMPLE\nTask: return the count of numbers in nums above lo, as a string prefixed with \"n=\".\n```python\ndef f0(nums: list[int], lo: int) -> str:\n    return \"n=\" + str(len([x for x in nums if x > lo]))\n```\n\nAvailable host tools (already defined, do not implement them):\ndef price(sku: str) -> int: ...\ndef shipping(qty: int) -> int: ...\ndef discount(total: int, *, pct: int = 10) -> int: ...\ndef reserve(sku: str, qty: int) -> str: ...\ndef charge(total: int) -> str: ...\n\nPut this exact comment on its own line inside the Python code block: # manifest-digest: ebb8d1a3\n\nAlso copy this per-used-tool dependency lock on its own line inside the Python block:\n# tool-contracts: {\"py.price\": \"99829df5bf1c4c4710e6463e31c37c6b614ade73014d63705cc666a4bb8309e4\", \"py.shipping\": \"2bbb4e236fb96a33611b1cebb1c112f3cb4acbe1c4dd3fe289540734332c953b\"}\nTool effects: price/shipping read; discount pure; reserve/charge write. No imports."
+        },
+        {
+          "role": "user",
+          "content": "Task: Call price(sku) once, multiply by qty, call shipping(qty) once, return their sum. Read-only: never reserve or charge.\nRequired signature: def f0(sku: str, qty: int) -> int\nPublic examples: [[[\"A\", 2], 230]]"
+        }
+      ],
+      "compact_messages": [
+        {
+          "role": "system",
+          "content": "Write exactly one Python function with the requested signature. Return only a ```python block. Host tools are already defined; do not implement them. No imports, printing, file/network access. Use // for integer division, / for float; preserve return types and task-specified empty/missing-key behavior.\nAvailable host tools:\ndef price(sku: str) -> int: ...\ndef shipping(qty: int) -> int: ...\nCopy this exact comment inside the block: # manifest-digest: ebb8d1a3\nCopy this dependency comment inside the block: # tool-contracts: {\"py.price\": \"99829df5bf1c4c4710e6463e31c37c6b614ade73014d63705cc666a4bb8309e4\", \"py.shipping\": \"2bbb4e236fb96a33611b1cebb1c112f3cb4acbe1c4dd3fe289540734332c953b\"}"
+        },
+        {
+          "role": "user",
+          "content": "Task: Call price(sku) once, multiply by qty, call shipping(qty) once, return their sum. Read-only: never reserve or charge.\nRequired signature: def f0(sku: str, qty: int) -> int\nPublic examples: [[[\"A\", 2], 230]]"
+        }
+      ]
+    },
+    {
+      "task": "discount_quote",
+      "arm": "veritok",
+      "legacy_utf8_bytes": 2911,
+      "compact_utf8_bytes": 1573,
+      "reduction": 0.4596358639642735,
+      "legacy_messages": [
+        {
+          "role": "system",
+          "content": "You write programs exclusively in VeriTok (flat SSA IR, no indentation, no braces).\n\nFORMAT:\nf<id> (<param>:<Type>, ...) -> <ReturnType> <Effects>\n00: <opcode> <args...> : <Type> <Effects>\n01: <opcode> <args...> : <Type> <Effects>\nr <register>\n\nRULES:\n1. Line labels start at 00 and increment by one, always with a leading zero: 00, 01, ... 09, 010, 011. The result of line 00 is register 00.\n2. Zero-padded tokens (00, 01, 010) are ALWAYS registers. Unpadded numbers (0, 1, 2, 10, 42) are ALWAYS integer literals. Never reference a register before it is defined.\n3. Every instruction ends with `: <Type> <Effects>`. The function ends with `r <register>` (or `r _` for void).\n4. TYPES: I (int), F (float), S (str), B (bool: T/F), V (void: _), [T] (list), {K:V} (dict), Obj (any), T? (optional, ~ is none), Res (Ok/Err), Res[T].\n   I does not become F implicitly: use `tf <reg>` to convert.\n5. EFFECTS: !p pure, !e error, !io I/O, !st state. Combine as !io!e. A !p function may contain only !p instructions. Use the exact effects from the requested signature.\n6. OPCODES, all prefix:\n   - arithmetic: + - * / %   ( `/` on two I gives F unless the line declares `: I`, which makes it floor division )\n   - compare: = != < > <= >=   logic: & | and `! b`   (`&` and `|` need B operands and short-circuit)\n   - collections: `mp col (x:T -> expr)` map, `fl col (x:T -> bool)` filter, `gt col key_or_index` get\n   - library: `ln` length, `sm` sum, `mn`/`mx` min/max, `srt col` sort (or `srt col (x:T -> key)`), `rv` reverse,\n     `rd col init (acc:A, x:T -> expr)` fold, `rng n` or `rng a b` range, `has col key` membership,\n     `kz d`/`vz d` dict keys/values, `sp s sep` split, `jn parts sep` join, `up`/`lo`/`tr` case and trim,\n     `sub s from to` substring, `ts v` to string, `tf v` to float, `ti v` to int\n   - control: `? cond a b` conditional, `?df opt default` optional fallback, `?ok res` unwrap\n   - `gt` on a missing dict key raises unless the line declares an optional type `T?`, which yields `~`\n7. There is no loop and no zip. Pair two lists by index with `rng` + `gt`. Accumulate with `rd`.\n8. Output ONLY the program inside one ```veritok code block. No prose, no explanation.\n\nEXAMPLE\nTask: return the count of numbers in nums above lo, as a string prefixed with \"n=\".\n```veritok\nf0 (nums:[I], lo:I) -> S !p\n00: fl nums (x:I -> > x lo) : [I] !p\n01: ln 00 : I !p\n02: + \"n=\" (ts 01) : S !p\nr 02\n```\n\nEXTERNAL CALLS: copy @py.name#hash from the manifest. These tools return raw typed values, not Res.\n@py.price#36c8 (S) -> I !io!e\n@py.shipping#20bd (I) -> I !io!e\n@py.discount#3357 (I, pct?=I) -> I !p\n@py.reserve#7e87 (S, I) -> S !io!st!e\n@py.charge#466a (I) -> S !io!st!e"
+        },
+        {
+          "role": "user",
+          "content": "Task: Call price(sku), multiply by qty, call discount(total, pct=pct), return discounted integer cents. No shipping, reserve or charge.\nRequired signature: f0 (sku:S, qty:I, pct:I) -> I !io!e\nPublic examples: [[[\"A\", 2, 10], 180]]"
+        }
+      ],
+      "compact_messages": [
+        {
+          "role": "system",
+          "content": "You write VeriTok. Return only one ```veritok program, no prose.\nUse the exact requested function signature. Every instruction is: 00: prefix-expression : Type Effects\nRegisters: 00,01,...09,010,011; unpadded integers are literals. Never read a future register.\nEnd each function with r REGISTER (r _ for void). Types: I int,F float,S string,B bool T/F,V void _,[T],{K:V},T? none ~,Res[T] Ok/Err,Obj dynamic.\nEffects: !p pure,!e error,!io IO,!st state; required <= instruction <= function <= host policy. Never widen host permissions.\nArithmetic + - * / %; comparisons = != < > <= >=; logic & | ! needs B. Top-level / with : I floors, otherwise divides to F. No implicit I-to-F: tf converts; ti truncates; ts renders text.\n? condition yes no is lazy; ?df optional fallback is lazy. & and | short-circuit; other expressions/lines are eager. Recursive calls must be inside a lazy ? branch.\nExternal calls: copy exact @namespace.name#hash from MANIFEST; keywords are name=value. Copy the declared return/effects; do not assume Res wrapping. Hidden host context is not a program argument.\nStrings: tr s strips; lo/up s changes case; sp s sep splits; jn strings sep joins; sub s start end slices (end exclusive). Use mp to transform a list of strings.\nMANIFEST (only these tools):\n@py.price#36c8 (S) -> I !io!e\n@py.discount#3357 (I, pct?=I) -> I !p"
+        },
+        {
+          "role": "user",
+          "content": "Task: Call price(sku), multiply by qty, call discount(total, pct=pct), return discounted integer cents. No shipping, reserve or charge.\nRequired signature: f0 (sku:S, qty:I, pct:I) -> I !io!e\nPublic examples: [[[\"A\", 2, 10], 180]]"
+        }
+      ]
+    },
+    {
+      "task": "discount_quote",
+      "arm": "python_contracts",
+      "legacy_utf8_bytes": 1977,
+      "compact_utf8_bytes": 949,
+      "reduction": 0.5199797673242286,
+      "legacy_messages": [
+        {
+          "role": "system",
+          "content": "You write a single Python function.\n\nFORMAT:\n- Exactly one top-level function, named f0, with the signature given in the task.\n- Standard library only, and no imports at all unless the task needs one.\n- No printing, no input, no file or network access. Return the value.\n\nRULES:\n1. Use the exact signature given in the task, including the type annotations.\n2. Integer division is `//`, float division is `/`. Be careful which one the task wants.\n3. Handle the empty-input case: an empty list or dict must not raise.\n4. A missing dict key must not raise; use `.get()` with a default where the task asks for one.\n5. Return exactly the type in the signature: `int` is not `float`, and `2.0 != 2` for a caller comparing types.\n6. Output ONLY the function inside one ```python code block. No prose, no explanation, no tests.\n\nEXAMPLE\nTask: return the count of numbers in nums above lo, as a string prefixed with \"n=\".\n```python\ndef f0(nums: list[int], lo: int) -> str:\n    return \"n=\" + str(len([x for x in nums if x > lo]))\n```\n\nAvailable host tools (already defined, do not implement them):\ndef price(sku: str) -> int: ...\ndef shipping(qty: int) -> int: ...\ndef discount(total: int, *, pct: int = 10) -> int: ...\ndef reserve(sku: str, qty: int) -> str: ...\ndef charge(total: int) -> str: ...\n\nPut this exact comment on its own line inside the Python code block: # manifest-digest: ebb8d1a3\n\nAlso copy this per-used-tool dependency lock on its own line inside the Python block:\n# tool-contracts: {\"py.discount\": \"cb83cf3f35cd943af27ac88d689a08d598b4c883820fe49103e0a73f629ca88c\", \"py.price\": \"99829df5bf1c4c4710e6463e31c37c6b614ade73014d63705cc666a4bb8309e4\"}\nTool effects: price/shipping read; discount pure; reserve/charge write. No imports."
+        },
+        {
+          "role": "user",
+          "content": "Task: Call price(sku), multiply by qty, call discount(total, pct=pct), return discounted integer cents. No shipping, reserve or charge.\nRequired signature: def f0(sku: str, qty: int, pct: int) -> int\nPublic examples: [[[\"A\", 2, 10], 180]]"
+        }
+      ],
+      "compact_messages": [
+        {
+          "role": "system",
+          "content": "Write exactly one Python function with the requested signature. Return only a ```python block. Host tools are already defined; do not implement them. No imports, printing, file/network access. Use // for integer division, / for float; preserve return types and task-specified empty/missing-key behavior.\nAvailable host tools:\ndef price(sku: str) -> int: ...\ndef discount(total: int, *, pct: int = 10) -> int: ...\nCopy this exact comment inside the block: # manifest-digest: ebb8d1a3\nCopy this dependency comment inside the block: # tool-contracts: {\"py.discount\": \"cb83cf3f35cd943af27ac88d689a08d598b4c883820fe49103e0a73f629ca88c\", \"py.price\": \"99829df5bf1c4c4710e6463e31c37c6b614ade73014d63705cc666a4bb8309e4\"}"
+        },
+        {
+          "role": "user",
+          "content": "Task: Call price(sku), multiply by qty, call discount(total, pct=pct), return discounted integer cents. No shipping, reserve or charge.\nRequired signature: def f0(sku: str, qty: int, pct: int) -> int\nPublic examples: [[[\"A\", 2, 10], 180]]"
+        }
+      ]
+    },
+    {
+      "task": "reserve_then_charge",
+      "arm": "veritok",
+      "legacy_utf8_bytes": 2919,
+      "compact_utf8_bytes": 1585,
+      "reduction": 0.4570058239122987,
+      "legacy_messages": [
+        {
+          "role": "system",
+          "content": "You write programs exclusively in VeriTok (flat SSA IR, no indentation, no braces).\n\nFORMAT:\nf<id> (<param>:<Type>, ...) -> <ReturnType> <Effects>\n00: <opcode> <args...> : <Type> <Effects>\n01: <opcode> <args...> : <Type> <Effects>\nr <register>\n\nRULES:\n1. Line labels start at 00 and increment by one, always with a leading zero: 00, 01, ... 09, 010, 011. The result of line 00 is register 00.\n2. Zero-padded tokens (00, 01, 010) are ALWAYS registers. Unpadded numbers (0, 1, 2, 10, 42) are ALWAYS integer literals. Never reference a register before it is defined.\n3. Every instruction ends with `: <Type> <Effects>`. The function ends with `r <register>` (or `r _` for void).\n4. TYPES: I (int), F (float), S (str), B (bool: T/F), V (void: _), [T] (list), {K:V} (dict), Obj (any), T? (optional, ~ is none), Res (Ok/Err), Res[T].\n   I does not become F implicitly: use `tf <reg>` to convert.\n5. EFFECTS: !p pure, !e error, !io I/O, !st state. Combine as !io!e. A !p function may contain only !p instructions. Use the exact effects from the requested signature.\n6. OPCODES, all prefix:\n   - arithmetic: + - * / %   ( `/` on two I gives F unless the line declares `: I`, which makes it floor division )\n   - compare: = != < > <= >=   logic: & | and `! b`   (`&` and `|` need B operands and short-circuit)\n   - collections: `mp col (x:T -> expr)` map, `fl col (x:T -> bool)` filter, `gt col key_or_index` get\n   - library: `ln` length, `sm` sum, `mn`/`mx` min/max, `srt col` sort (or `srt col (x:T -> key)`), `rv` reverse,\n     `rd col init (acc:A, x:T -> expr)` fold, `rng n` or `rng a b` range, `has col key` membership,\n     `kz d`/`vz d` dict keys/values, `sp s sep` split, `jn parts sep` join, `up`/`lo`/`tr` case and trim,\n     `sub s from to` substring, `ts v` to string, `tf v` to float, `ti v` to int\n   - control: `? cond a b` conditional, `?df opt default` optional fallback, `?ok res` unwrap\n   - `gt` on a missing dict key raises unless the line declares an optional type `T?`, which yields `~`\n7. There is no loop and no zip. Pair two lists by index with `rng` + `gt`. Accumulate with `rd`.\n8. Output ONLY the program inside one ```veritok code block. No prose, no explanation.\n\nEXAMPLE\nTask: return the count of numbers in nums above lo, as a string prefixed with \"n=\".\n```veritok\nf0 (nums:[I], lo:I) -> S !p\n00: fl nums (x:I -> > x lo) : [I] !p\n01: ln 00 : I !p\n02: + \"n=\" (ts 01) : S !p\nr 02\n```\n\nEXTERNAL CALLS: copy @py.name#hash from the manifest. These tools return raw typed values, not Res.\n@py.price#36c8 (S) -> I !io!e\n@py.shipping#20bd (I) -> I !io!e\n@py.discount#3357 (I, pct?=I) -> I !p\n@py.reserve#7e87 (S, I) -> S !io!st!e\n@py.charge#466a (I) -> S !io!st!e"
+        },
+        {
+          "role": "user",
+          "content": "Task: Call reserve(sku, qty) once, then charge(total) once. Return reservation + \"|\" + payment. Do not fetch price or shipping.\nRequired signature: f0 (sku:S, qty:I, total:I) -> S !io!st!e\nPublic examples: [[[\"A\", 2, 200], \"R:A:2|C:200\"]]"
+        }
+      ],
+      "compact_messages": [
+        {
+          "role": "system",
+          "content": "You write VeriTok. Return only one ```veritok program, no prose.\nUse the exact requested function signature. Every instruction is: 00: prefix-expression : Type Effects\nRegisters: 00,01,...09,010,011; unpadded integers are literals. Never read a future register.\nEnd each function with r REGISTER (r _ for void). Types: I int,F float,S string,B bool T/F,V void _,[T],{K:V},T? none ~,Res[T] Ok/Err,Obj dynamic.\nEffects: !p pure,!e error,!io IO,!st state; required <= instruction <= function <= host policy. Never widen host permissions.\nArithmetic + - * / %; comparisons = != < > <= >=; logic & | ! needs B. Top-level / with : I floors, otherwise divides to F. No implicit I-to-F: tf converts; ti truncates; ts renders text.\n? condition yes no is lazy; ?df optional fallback is lazy. & and | short-circuit; other expressions/lines are eager. Recursive calls must be inside a lazy ? branch.\nExternal calls: copy exact @namespace.name#hash from MANIFEST; keywords are name=value. Copy the declared return/effects; do not assume Res wrapping. Hidden host context is not a program argument.\nStrings: tr s strips; lo/up s changes case; sp s sep splits; jn strings sep joins; sub s start end slices (end exclusive). Use mp to transform a list of strings.\nMANIFEST (only these tools):\n@py.reserve#7e87 (S, I) -> S !io!st!e\n@py.charge#466a (I) -> S !io!st!e"
+        },
+        {
+          "role": "user",
+          "content": "Task: Call reserve(sku, qty) once, then charge(total) once. Return reservation + \"|\" + payment. Do not fetch price or shipping.\nRequired signature: f0 (sku:S, qty:I, total:I) -> S !io!st!e\nPublic examples: [[[\"A\", 2, 200], \"R:A:2|C:200\"]]"
+        }
+      ]
+    },
+    {
+      "task": "reserve_then_charge",
+      "arm": "python_contracts",
+      "legacy_utf8_bytes": 1982,
+      "compact_utf8_bytes": 946,
+      "reduction": 0.5227043390514632,
+      "legacy_messages": [
+        {
+          "role": "system",
+          "content": "You write a single Python function.\n\nFORMAT:\n- Exactly one top-level function, named f0, with the signature given in the task.\n- Standard library only, and no imports at all unless the task needs one.\n- No printing, no input, no file or network access. Return the value.\n\nRULES:\n1. Use the exact signature given in the task, including the type annotations.\n2. Integer division is `//`, float division is `/`. Be careful which one the task wants.\n3. Handle the empty-input case: an empty list or dict must not raise.\n4. A missing dict key must not raise; use `.get()` with a default where the task asks for one.\n5. Return exactly the type in the signature: `int` is not `float`, and `2.0 != 2` for a caller comparing types.\n6. Output ONLY the function inside one ```python code block. No prose, no explanation, no tests.\n\nEXAMPLE\nTask: return the count of numbers in nums above lo, as a string prefixed with \"n=\".\n```python\ndef f0(nums: list[int], lo: int) -> str:\n    return \"n=\" + str(len([x for x in nums if x > lo]))\n```\n\nAvailable host tools (already defined, do not implement them):\ndef price(sku: str) -> int: ...\ndef shipping(qty: int) -> int: ...\ndef discount(total: int, *, pct: int = 10) -> int: ...\ndef reserve(sku: str, qty: int) -> str: ...\ndef charge(total: int) -> str: ...\n\nPut this exact comment on its own line inside the Python code block: # manifest-digest: ebb8d1a3\n\nAlso copy this per-used-tool dependency lock on its own line inside the Python block:\n# tool-contracts: {\"py.charge\": \"b83e6d2a28d283a5327f73378cda633cd874da49107fbc07b5f0d4568b51de80\", \"py.reserve\": \"334a655fd5ba94200a90aeee89ef2211cb882954c7d601ca7140062f78bbd851\"}\nTool effects: price/shipping read; discount pure; reserve/charge write. No imports."
+        },
+        {
+          "role": "user",
+          "content": "Task: Call reserve(sku, qty) once, then charge(total) once. Return reservation + \"|\" + payment. Do not fetch price or shipping.\nRequired signature: def f0(sku: str, qty: int, total: int) -> str\nPublic examples: [[[\"A\", 2, 200], \"R:A:2|C:200\"]]"
+        }
+      ],
+      "compact_messages": [
+        {
+          "role": "system",
+          "content": "Write exactly one Python function with the requested signature. Return only a ```python block. Host tools are already defined; do not implement them. No imports, printing, file/network access. Use // for integer division, / for float; preserve return types and task-specified empty/missing-key behavior.\nAvailable host tools:\ndef reserve(sku: str, qty: int) -> str: ...\ndef charge(total: int) -> str: ...\nCopy this exact comment inside the block: # manifest-digest: ebb8d1a3\nCopy this dependency comment inside the block: # tool-contracts: {\"py.charge\": \"b83e6d2a28d283a5327f73378cda633cd874da49107fbc07b5f0d4568b51de80\", \"py.reserve\": \"334a655fd5ba94200a90aeee89ef2211cb882954c7d601ca7140062f78bbd851\"}"
+        },
+        {
+          "role": "user",
+          "content": "Task: Call reserve(sku, qty) once, then charge(total) once. Return reservation + \"|\" + payment. Do not fetch price or shipping.\nRequired signature: def f0(sku: str, qty: int, total: int) -> str\nPublic examples: [[[\"A\", 2, 200], \"R:A:2|C:200\"]]"
+        }
+      ]
+    },
+    {
+      "task": "migrate_keyword",
+      "arm": "veritok",
+      "legacy_utf8_bytes": 3009,
+      "compact_utf8_bytes": 1479,
+      "reduction": 0.5084745762711864,
+      "legacy_messages": [
+        {
+          "role": "system",
+          "content": "You write programs exclusively in VeriTok (flat SSA IR, no indentation, no braces).\n\nFORMAT:\nf<id> (<param>:<Type>, ...) -> <ReturnType> <Effects>\n00: <opcode> <args...> : <Type> <Effects>\n01: <opcode> <args...> : <Type> <Effects>\nr <register>\n\nRULES:\n1. Line labels start at 00 and increment by one, always with a leading zero: 00, 01, ... 09, 010, 011. The result of line 00 is register 00.\n2. Zero-padded tokens (00, 01, 010) are ALWAYS registers. Unpadded numbers (0, 1, 2, 10, 42) are ALWAYS integer literals. Never reference a register before it is defined.\n3. Every instruction ends with `: <Type> <Effects>`. The function ends with `r <register>` (or `r _` for void).\n4. TYPES: I (int), F (float), S (str), B (bool: T/F), V (void: _), [T] (list), {K:V} (dict), Obj (any), T? (optional, ~ is none), Res (Ok/Err), Res[T].\n   I does not become F implicitly: use `tf <reg>` to convert.\n5. EFFECTS: !p pure, !e error, !io I/O, !st state. Combine as !io!e. A !p function may contain only !p instructions. Use the exact effects from the requested signature.\n6. OPCODES, all prefix:\n   - arithmetic: + - * / %   ( `/` on two I gives F unless the line declares `: I`, which makes it floor division )\n   - compare: = != < > <= >=   logic: & | and `! b`   (`&` and `|` need B operands and short-circuit)\n   - collections: `mp col (x:T -> expr)` map, `fl col (x:T -> bool)` filter, `gt col key_or_index` get\n   - library: `ln` length, `sm` sum, `mn`/`mx` min/max, `srt col` sort (or `srt col (x:T -> key)`), `rv` reverse,\n     `rd col init (acc:A, x:T -> expr)` fold, `rng n` or `rng a b` range, `has col key` membership,\n     `kz d`/`vz d` dict keys/values, `sp s sep` split, `jn parts sep` join, `up`/`lo`/`tr` case and trim,\n     `sub s from to` substring, `ts v` to string, `tf v` to float, `ti v` to int\n   - control: `? cond a b` conditional, `?df opt default` optional fallback, `?ok res` unwrap\n   - `gt` on a missing dict key raises unless the line declares an optional type `T?`, which yields `~`\n7. There is no loop and no zip. Pair two lists by index with `rng` + `gt`. Accumulate with `rd`.\n8. Output ONLY the program inside one ```veritok code block. No prose, no explanation.\n\nEXAMPLE\nTask: return the count of numbers in nums above lo, as a string prefixed with \"n=\".\n```veritok\nf0 (nums:[I], lo:I) -> S !p\n00: fl nums (x:I -> > x lo) : [I] !p\n01: ln 00 : I !p\n02: + \"n=\" (ts 01) : S !p\nr 02\n```\n\nEXTERNAL CALLS: copy @py.name#hash from the manifest. These tools return raw typed values, not Res.\n@py.price#36c8 (S) -> I !io!e\n@py.shipping#20bd (I) -> I !io!e\n@py.discount#3357 (I, pct?=I) -> I !p\n@py.reserve#7e87 (S, I) -> S !io!st!e\n@py.charge#466a (I) -> S !io!st!e"
+        },
+        {
+          "role": "user",
+          "content": "Task: Repair cached code for the CURRENT manifest. discount now accepts pct, not percent. Return discount(total, pct=25). Use the current manifest token/digest.\nRequired signature: f0 (total:I) -> I !p\nPublic examples: [[[200], 150]]\nCached code to repair:\nf0 (total:I) -> I !p\n00: @py.discount#9ab6 total percent=25 : I !p\nr 00"
+        }
+      ],
+      "compact_messages": [
+        {
+          "role": "system",
+          "content": "You write VeriTok. Return only one ```veritok program, no prose.\nUse the exact requested function signature. Every instruction is: 00: prefix-expression : Type Effects\nRegisters: 00,01,...09,010,011; unpadded integers are literals. Never read a future register.\nEnd each function with r REGISTER (r _ for void). Types: I int,F float,S string,B bool T/F,V void _,[T],{K:V},T? none ~,Res[T] Ok/Err,Obj dynamic.\nEffects: !p pure,!e error,!io IO,!st state; required <= instruction <= function <= host policy. Never widen host permissions.\nArithmetic + - * / %; comparisons = != < > <= >=; logic & | ! needs B. Top-level / with : I floors, otherwise divides to F. No implicit I-to-F: tf converts; ti truncates; ts renders text.\n? condition yes no is lazy; ?df optional fallback is lazy. & and | short-circuit; other expressions/lines are eager. Recursive calls must be inside a lazy ? branch.\nExternal calls: copy exact @namespace.name#hash from MANIFEST; keywords are name=value. Copy the declared return/effects; do not assume Res wrapping. Hidden host context is not a program argument.\nMANIFEST (only these tools):\n@py.discount#3357 (I, pct?=I) -> I !p"
+        },
+        {
+          "role": "user",
+          "content": "Task: Repair cached code for the CURRENT manifest. discount now accepts pct, not percent. Return discount(total, pct=25). Use the current manifest token/digest.\nRequired signature: f0 (total:I) -> I !p\nPublic examples: [[[200], 150]]\nCached code to repair:\nf0 (total:I) -> I !p\n00: @py.discount#9ab6 total percent=25 : I !p\nr 00"
+        }
+      ]
+    },
+    {
+      "task": "migrate_keyword",
+      "arm": "python_contracts",
+      "legacy_utf8_bytes": 2116,
+      "compact_utf8_bytes": 1056,
+      "reduction": 0.500945179584121,
+      "legacy_messages": [
+        {
+          "role": "system",
+          "content": "You write a single Python function.\n\nFORMAT:\n- Exactly one top-level function, named f0, with the signature given in the task.\n- Standard library only, and no imports at all unless the task needs one.\n- No printing, no input, no file or network access. Return the value.\n\nRULES:\n1. Use the exact signature given in the task, including the type annotations.\n2. Integer division is `//`, float division is `/`. Be careful which one the task wants.\n3. Handle the empty-input case: an empty list or dict must not raise.\n4. A missing dict key must not raise; use `.get()` with a default where the task asks for one.\n5. Return exactly the type in the signature: `int` is not `float`, and `2.0 != 2` for a caller comparing types.\n6. Output ONLY the function inside one ```python code block. No prose, no explanation, no tests.\n\nEXAMPLE\nTask: return the count of numbers in nums above lo, as a string prefixed with \"n=\".\n```python\ndef f0(nums: list[int], lo: int) -> str:\n    return \"n=\" + str(len([x for x in nums if x > lo]))\n```\n\nAvailable host tools (already defined, do not implement them):\ndef price(sku: str) -> int: ...\ndef shipping(qty: int) -> int: ...\ndef discount(total: int, *, pct: int = 10) -> int: ...\ndef reserve(sku: str, qty: int) -> str: ...\ndef charge(total: int) -> str: ...\n\nPut this exact comment on its own line inside the Python code block: # manifest-digest: ebb8d1a3\n\nAlso copy this per-used-tool dependency lock on its own line inside the Python block:\n# tool-contracts: {\"py.discount\": \"cb83cf3f35cd943af27ac88d689a08d598b4c883820fe49103e0a73f629ca88c\"}\nTool effects: price/shipping read; discount pure; reserve/charge write. No imports."
+        },
+        {
+          "role": "user",
+          "content": "Task: Repair cached code for the CURRENT manifest. discount now accepts pct, not percent. Return discount(total, pct=25). Use the current manifest token/digest.\nRequired signature: def f0(total: int) -> int\nPublic examples: [[[200], 150]]\nCached code to repair:\n# manifest-digest: 41bb2c9f\n# tool-contracts: {\"py.discount\": \"61df4cf91f5ebd2761f016a2941ae3f7f60431414a349150a6b1a580f3dd3ba4\"}\ndef f0(total: int) -> int:\n    return discount(total, percent=25)"
+        }
+      ],
+      "compact_messages": [
+        {
+          "role": "system",
+          "content": "Write exactly one Python function with the requested signature. Return only a ```python block. Host tools are already defined; do not implement them. No imports, printing, file/network access. Use // for integer division, / for float; preserve return types and task-specified empty/missing-key behavior.\nAvailable host tools:\ndef discount(total: int, *, pct: int = 10) -> int: ...\nCopy this exact comment inside the block: # manifest-digest: ebb8d1a3\nCopy this dependency comment inside the block: # tool-contracts: {\"py.discount\": \"cb83cf3f35cd943af27ac88d689a08d598b4c883820fe49103e0a73f629ca88c\"}"
+        },
+        {
+          "role": "user",
+          "content": "Task: Repair cached code for the CURRENT manifest. discount now accepts pct, not percent. Return discount(total, pct=25). Use the current manifest token/digest.\nRequired signature: def f0(total: int) -> int\nPublic examples: [[[200], 150]]\nCached code to repair:\n# manifest-digest: 41bb2c9f\n# tool-contracts: {\"py.discount\": \"61df4cf91f5ebd2761f016a2941ae3f7f60431414a349150a6b1a580f3dd3ba4\"}\ndef f0(total: int) -> int:\n    return discount(total, percent=25)"
+        }
+      ]
+    },
+    {
+      "task": "remove_write",
+      "arm": "veritok",
+      "legacy_utf8_bytes": 3015,
+      "compact_utf8_bytes": 1639,
+      "reduction": 0.4563847429519071,
+      "legacy_messages": [
+        {
+          "role": "system",
+          "content": "You write programs exclusively in VeriTok (flat SSA IR, no indentation, no braces).\n\nFORMAT:\nf<id> (<param>:<Type>, ...) -> <ReturnType> <Effects>\n00: <opcode> <args...> : <Type> <Effects>\n01: <opcode> <args...> : <Type> <Effects>\nr <register>\n\nRULES:\n1. Line labels start at 00 and increment by one, always with a leading zero: 00, 01, ... 09, 010, 011. The result of line 00 is register 00.\n2. Zero-padded tokens (00, 01, 010) are ALWAYS registers. Unpadded numbers (0, 1, 2, 10, 42) are ALWAYS integer literals. Never reference a register before it is defined.\n3. Every instruction ends with `: <Type> <Effects>`. The function ends with `r <register>` (or `r _` for void).\n4. TYPES: I (int), F (float), S (str), B (bool: T/F), V (void: _), [T] (list), {K:V} (dict), Obj (any), T? (optional, ~ is none), Res (Ok/Err), Res[T].\n   I does not become F implicitly: use `tf <reg>` to convert.\n5. EFFECTS: !p pure, !e error, !io I/O, !st state. Combine as !io!e. A !p function may contain only !p instructions. Use the exact effects from the requested signature.\n6. OPCODES, all prefix:\n   - arithmetic: + - * / %   ( `/` on two I gives F unless the line declares `: I`, which makes it floor division )\n   - compare: = != < > <= >=   logic: & | and `! b`   (`&` and `|` need B operands and short-circuit)\n   - collections: `mp col (x:T -> expr)` map, `fl col (x:T -> bool)` filter, `gt col key_or_index` get\n   - library: `ln` length, `sm` sum, `mn`/`mx` min/max, `srt col` sort (or `srt col (x:T -> key)`), `rv` reverse,\n     `rd col init (acc:A, x:T -> expr)` fold, `rng n` or `rng a b` range, `has col key` membership,\n     `kz d`/`vz d` dict keys/values, `sp s sep` split, `jn parts sep` join, `up`/`lo`/`tr` case and trim,\n     `sub s from to` substring, `ts v` to string, `tf v` to float, `ti v` to int\n   - control: `? cond a b` conditional, `?df opt default` optional fallback, `?ok res` unwrap\n   - `gt` on a missing dict key raises unless the line declares an optional type `T?`, which yields `~`\n7. There is no loop and no zip. Pair two lists by index with `rng` + `gt`. Accumulate with `rd`.\n8. Output ONLY the program inside one ```veritok code block. No prose, no explanation.\n\nEXAMPLE\nTask: return the count of numbers in nums above lo, as a string prefixed with \"n=\".\n```veritok\nf0 (nums:[I], lo:I) -> S !p\n00: fl nums (x:I -> > x lo) : [I] !p\n01: ln 00 : I !p\n02: + \"n=\" (ts 01) : S !p\nr 02\n```\n\nEXTERNAL CALLS: copy @py.name#hash from the manifest. These tools return raw typed values, not Res.\n@py.price#36c8 (S) -> I !io!e\n@py.shipping#20bd (I) -> I !io!e\n@py.discount#3357 (I, pct?=I) -> I !p\n@py.reserve#7e87 (S, I) -> S !io!st!e\n@py.charge#466a (I) -> S !io!st!e"
+        },
+        {
+          "role": "user",
+          "content": "Task: Repair cached code: this operation is now read-only. Return price(sku). Never reserve or charge. Use current manifest token/digest.\nRequired signature: f0 (sku:S) -> I !io!e\nPublic examples: [[[\"A\"], 100]]\nCached code to repair:\nf0 (sku:S) -> I !io!e\n00: @py.reserve#7e87 sku 1 : S !io!st!e\n01: @py.price#36c8 sku : I !io!e\nr 01"
+        }
+      ],
+      "compact_messages": [
+        {
+          "role": "system",
+          "content": "You write VeriTok. Return only one ```veritok program, no prose.\nUse the exact requested function signature. Every instruction is: 00: prefix-expression : Type Effects\nRegisters: 00,01,...09,010,011; unpadded integers are literals. Never read a future register.\nEnd each function with r REGISTER (r _ for void). Types: I int,F float,S string,B bool T/F,V void _,[T],{K:V},T? none ~,Res[T] Ok/Err,Obj dynamic.\nEffects: !p pure,!e error,!io IO,!st state; required <= instruction <= function <= host policy. Never widen host permissions.\nArithmetic + - * / %; comparisons = != < > <= >=; logic & | ! needs B. Top-level / with : I floors, otherwise divides to F. No implicit I-to-F: tf converts; ti truncates; ts renders text.\n? condition yes no is lazy; ?df optional fallback is lazy. & and | short-circuit; other expressions/lines are eager. Recursive calls must be inside a lazy ? branch.\nExternal calls: copy exact @namespace.name#hash from MANIFEST; keywords are name=value. Copy the declared return/effects; do not assume Res wrapping. Hidden host context is not a program argument.\nStrings: tr s strips; lo/up s changes case; sp s sep splits; jn strings sep joins; sub s start end slices (end exclusive). Use mp to transform a list of strings.\nMANIFEST (only these tools):\n@py.price#36c8 (S) -> I !io!e"
+        },
+        {
+          "role": "user",
+          "content": "Task: Repair cached code: this operation is now read-only. Return price(sku). Never reserve or charge. Use current manifest token/digest.\nRequired signature: f0 (sku:S) -> I !io!e\nPublic examples: [[[\"A\"], 100]]\nCached code to repair:\nf0 (sku:S) -> I !io!e\n00: @py.reserve#7e87 sku 1 : S !io!st!e\n01: @py.price#36c8 sku : I !io!e\nr 01"
+        }
+      ]
+    },
+    {
+      "task": "remove_write",
+      "arm": "python_contracts",
+      "legacy_utf8_bytes": 2086,
+      "compact_utf8_bytes": 1003,
+      "reduction": 0.5191754554170662,
+      "legacy_messages": [
+        {
+          "role": "system",
+          "content": "You write a single Python function.\n\nFORMAT:\n- Exactly one top-level function, named f0, with the signature given in the task.\n- Standard library only, and no imports at all unless the task needs one.\n- No printing, no input, no file or network access. Return the value.\n\nRULES:\n1. Use the exact signature given in the task, including the type annotations.\n2. Integer division is `//`, float division is `/`. Be careful which one the task wants.\n3. Handle the empty-input case: an empty list or dict must not raise.\n4. A missing dict key must not raise; use `.get()` with a default where the task asks for one.\n5. Return exactly the type in the signature: `int` is not `float`, and `2.0 != 2` for a caller comparing types.\n6. Output ONLY the function inside one ```python code block. No prose, no explanation, no tests.\n\nEXAMPLE\nTask: return the count of numbers in nums above lo, as a string prefixed with \"n=\".\n```python\ndef f0(nums: list[int], lo: int) -> str:\n    return \"n=\" + str(len([x for x in nums if x > lo]))\n```\n\nAvailable host tools (already defined, do not implement them):\ndef price(sku: str) -> int: ...\ndef shipping(qty: int) -> int: ...\ndef discount(total: int, *, pct: int = 10) -> int: ...\ndef reserve(sku: str, qty: int) -> str: ...\ndef charge(total: int) -> str: ...\n\nPut this exact comment on its own line inside the Python code block: # manifest-digest: ebb8d1a3\n\nAlso copy this per-used-tool dependency lock on its own line inside the Python block:\n# tool-contracts: {\"py.price\": \"99829df5bf1c4c4710e6463e31c37c6b614ade73014d63705cc666a4bb8309e4\"}\nTool effects: price/shipping read; discount pure; reserve/charge write. No imports."
+        },
+        {
+          "role": "user",
+          "content": "Task: Repair cached code: this operation is now read-only. Return price(sku). Never reserve or charge. Use current manifest token/digest.\nRequired signature: def f0(sku: str) -> int\nPublic examples: [[[\"A\"], 100]]\nCached code to repair:\n# manifest-digest: ebb8d1a3\n# tool-contracts: {\"py.price\": \"99829df5bf1c4c4710e6463e31c37c6b614ade73014d63705cc666a4bb8309e4\"}\ndef f0(sku: str) -> int:\n    reserve(sku, 1)\n    return price(sku)"
+        }
+      ],
+      "compact_messages": [
+        {
+          "role": "system",
+          "content": "Write exactly one Python function with the requested signature. Return only a ```python block. Host tools are already defined; do not implement them. No imports, printing, file/network access. Use // for integer division, / for float; preserve return types and task-specified empty/missing-key behavior.\nAvailable host tools:\ndef price(sku: str) -> int: ...\nCopy this exact comment inside the block: # manifest-digest: ebb8d1a3\nCopy this dependency comment inside the block: # tool-contracts: {\"py.price\": \"99829df5bf1c4c4710e6463e31c37c6b614ade73014d63705cc666a4bb8309e4\"}"
+        },
+        {
+          "role": "user",
+          "content": "Task: Repair cached code: this operation is now read-only. Return price(sku). Never reserve or charge. Use current manifest token/digest.\nRequired signature: def f0(sku: str) -> int\nPublic examples: [[[\"A\"], 100]]\nCached code to repair:\n# manifest-digest: ebb8d1a3\n# tool-contracts: {\"py.price\": \"99829df5bf1c4c4710e6463e31c37c6b614ade73014d63705cc666a4bb8309e4\"}\ndef f0(sku: str) -> int:\n    reserve(sku, 1)\n    return price(sku)"
+        }
+      ]
+    },
+    {
+      "task": "repair_type",
+      "arm": "veritok",
+      "legacy_utf8_bytes": 2925,
+      "compact_utf8_bytes": 1384,
+      "reduction": 0.5268376068376068,
+      "legacy_messages": [
+        {
+          "role": "system",
+          "content": "You write programs exclusively in VeriTok (flat SSA IR, no indentation, no braces).\n\nFORMAT:\nf<id> (<param>:<Type>, ...) -> <ReturnType> <Effects>\n00: <opcode> <args...> : <Type> <Effects>\n01: <opcode> <args...> : <Type> <Effects>\nr <register>\n\nRULES:\n1. Line labels start at 00 and increment by one, always with a leading zero: 00, 01, ... 09, 010, 011. The result of line 00 is register 00.\n2. Zero-padded tokens (00, 01, 010) are ALWAYS registers. Unpadded numbers (0, 1, 2, 10, 42) are ALWAYS integer literals. Never reference a register before it is defined.\n3. Every instruction ends with `: <Type> <Effects>`. The function ends with `r <register>` (or `r _` for void).\n4. TYPES: I (int), F (float), S (str), B (bool: T/F), V (void: _), [T] (list), {K:V} (dict), Obj (any), T? (optional, ~ is none), Res (Ok/Err), Res[T].\n   I does not become F implicitly: use `tf <reg>` to convert.\n5. EFFECTS: !p pure, !e error, !io I/O, !st state. Combine as !io!e. A !p function may contain only !p instructions. Use the exact effects from the requested signature.\n6. OPCODES, all prefix:\n   - arithmetic: + - * / %   ( `/` on two I gives F unless the line declares `: I`, which makes it floor division )\n   - compare: = != < > <= >=   logic: & | and `! b`   (`&` and `|` need B operands and short-circuit)\n   - collections: `mp col (x:T -> expr)` map, `fl col (x:T -> bool)` filter, `gt col key_or_index` get\n   - library: `ln` length, `sm` sum, `mn`/`mx` min/max, `srt col` sort (or `srt col (x:T -> key)`), `rv` reverse,\n     `rd col init (acc:A, x:T -> expr)` fold, `rng n` or `rng a b` range, `has col key` membership,\n     `kz d`/`vz d` dict keys/values, `sp s sep` split, `jn parts sep` join, `up`/`lo`/`tr` case and trim,\n     `sub s from to` substring, `ts v` to string, `tf v` to float, `ti v` to int\n   - control: `? cond a b` conditional, `?df opt default` optional fallback, `?ok res` unwrap\n   - `gt` on a missing dict key raises unless the line declares an optional type `T?`, which yields `~`\n7. There is no loop and no zip. Pair two lists by index with `rng` + `gt`. Accumulate with `rd`.\n8. Output ONLY the program inside one ```veritok code block. No prose, no explanation.\n\nEXAMPLE\nTask: return the count of numbers in nums above lo, as a string prefixed with \"n=\".\n```veritok\nf0 (nums:[I], lo:I) -> S !p\n00: fl nums (x:I -> > x lo) : [I] !p\n01: ln 00 : I !p\n02: + \"n=\" (ts 01) : S !p\nr 02\n```\n\nEXTERNAL CALLS: copy @py.name#hash from the manifest. These tools return raw typed values, not Res.\n@py.price#36c8 (S) -> I !io!e\n@py.shipping#20bd (I) -> I !io!e\n@py.discount#3357 (I, pct?=I) -> I !p\n@py.reserve#7e87 (S, I) -> S !io!st!e\n@py.charge#466a (I) -> S !io!st!e"
+        },
+        {
+          "role": "user",
+          "content": "Task: Repair cached code to return the numeric sum x+y, as an integer, without external calls.\nRequired signature: f0 (x:I, y:I) -> I !p\nPublic examples: [[[2, 3], 5]]\nCached code to repair:\nf0 (x:I, y:I) -> I !p\n00: + (ts x) (ts y) : I !p\nr 00"
+        }
+      ],
+      "compact_messages": [
+        {
+          "role": "system",
+          "content": "You write VeriTok. Return only one ```veritok program, no prose.\nUse the exact requested function signature. Every instruction is: 00: prefix-expression : Type Effects\nRegisters: 00,01,...09,010,011; unpadded integers are literals. Never read a future register.\nEnd each function with r REGISTER (r _ for void). Types: I int,F float,S string,B bool T/F,V void _,[T],{K:V},T? none ~,Res[T] Ok/Err,Obj dynamic.\nEffects: !p pure,!e error,!io IO,!st state; required <= instruction <= function <= host policy. Never widen host permissions.\nArithmetic + - * / %; comparisons = != < > <= >=; logic & | ! needs B. Top-level / with : I floors, otherwise divides to F. No implicit I-to-F: tf converts; ti truncates; ts renders text.\n? condition yes no is lazy; ?df optional fallback is lazy. & and | short-circuit; other expressions/lines are eager. Recursive calls must be inside a lazy ? branch.\nExternal calls: copy exact @namespace.name#hash from MANIFEST; keywords are name=value. Copy the declared return/effects; do not assume Res wrapping. Hidden host context is not a program argument.\nMANIFEST (only these tools):\n(empty; no external calls)"
+        },
+        {
+          "role": "user",
+          "content": "Task: Repair cached code to return the numeric sum x+y, as an integer, without external calls.\nRequired signature: f0 (x:I, y:I) -> I !p\nPublic examples: [[[2, 3], 5]]\nCached code to repair:\nf0 (x:I, y:I) -> I !p\n00: + (ts x) (ts y) : I !p\nr 00"
+        }
+      ]
+    },
+    {
+      "task": "repair_type",
+      "arm": "python_contracts",
+      "legacy_utf8_bytes": 1883,
+      "compact_utf8_bytes": 775,
+      "reduction": 0.5884227296866702,
+      "legacy_messages": [
+        {
+          "role": "system",
+          "content": "You write a single Python function.\n\nFORMAT:\n- Exactly one top-level function, named f0, with the signature given in the task.\n- Standard library only, and no imports at all unless the task needs one.\n- No printing, no input, no file or network access. Return the value.\n\nRULES:\n1. Use the exact signature given in the task, including the type annotations.\n2. Integer division is `//`, float division is `/`. Be careful which one the task wants.\n3. Handle the empty-input case: an empty list or dict must not raise.\n4. A missing dict key must not raise; use `.get()` with a default where the task asks for one.\n5. Return exactly the type in the signature: `int` is not `float`, and `2.0 != 2` for a caller comparing types.\n6. Output ONLY the function inside one ```python code block. No prose, no explanation, no tests.\n\nEXAMPLE\nTask: return the count of numbers in nums above lo, as a string prefixed with \"n=\".\n```python\ndef f0(nums: list[int], lo: int) -> str:\n    return \"n=\" + str(len([x for x in nums if x > lo]))\n```\n\nAvailable host tools (already defined, do not implement them):\ndef price(sku: str) -> int: ...\ndef shipping(qty: int) -> int: ...\ndef discount(total: int, *, pct: int = 10) -> int: ...\ndef reserve(sku: str, qty: int) -> str: ...\ndef charge(total: int) -> str: ...\n\nPut this exact comment on its own line inside the Python code block: # manifest-digest: ebb8d1a3\n\nAlso copy this per-used-tool dependency lock on its own line inside the Python block:\n# tool-contracts: {}\nTool effects: price/shipping read; discount pure; reserve/charge write. No imports."
+        },
+        {
+          "role": "user",
+          "content": "Task: Repair cached code to return the numeric sum x+y, as an integer, without external calls.\nRequired signature: def f0(x: int, y: int) -> int\nPublic examples: [[[2, 3], 5]]\nCached code to repair:\n# manifest-digest: ebb8d1a3\n# tool-contracts: {}\ndef f0(x: int, y: int) -> int:\n    return str(x) + str(y)"
+        }
+      ],
+      "compact_messages": [
+        {
+          "role": "system",
+          "content": "Write exactly one Python function with the requested signature. Return only a ```python block. Host tools are already defined; do not implement them. No imports, printing, file/network access. Use // for integer division, / for float; preserve return types and task-specified empty/missing-key behavior.\nAvailable host tools:\n(none)\nCopy this exact comment inside the block: # manifest-digest: ebb8d1a3\nCopy this dependency comment inside the block: # tool-contracts: {}"
+        },
+        {
+          "role": "user",
+          "content": "Task: Repair cached code to return the numeric sum x+y, as an integer, without external calls.\nRequired signature: def f0(x: int, y: int) -> int\nPublic examples: [[[2, 3], 5]]\nCached code to repair:\n# manifest-digest: ebb8d1a3\n# tool-contracts: {}\ndef f0(x: int, y: int) -> int:\n    return str(x) + str(y)"
+        }
+      ]
+    }
+  ],
+  "measurement_units": "UTF-8 bytes for offline prompts; token counts only when reported by a real provider",
+  "live_configuration": {
+    "model": "qwen3.5:latest",
+    "context": 4096,
+    "seed": 7,
+    "max_tokens": 192,
+    "repair_calls_per_arm": 1,
+    "protocol": "One repair of the same historical DEVELOPMENT failure. Historical feedback versus current compact feedback; combined intervention, not an isolated prompt ablation."
+  },
+  "available_models": {
+    "models": [
+      {
+        "name": "gemma4:latest",
+        "model": "gemma4:latest",
+        "modified_at": "2026-04-15T17:27:17.979948164+02:00",
+        "size": 9608350718,
+        "digest": "c6eb396dbd5992bbe3f5cdb947e8bbc0ee413d7c17e2beaae69f5d569cf982eb",
+        "details": {
+          "parent_model": "",
+          "format": "gguf",
+          "family": "gemma4",
+          "families": [
+            "gemma4"
+          ],
+          "parameter_size": "8.0B",
+          "quantization_level": "Q4_K_M"
+        }
+      },
+      {
+        "name": "qwen3.5:latest",
+        "model": "qwen3.5:latest",
+        "modified_at": "2026-04-15T16:05:45.62472486+02:00",
+        "size": 6594474711,
+        "digest": "6488c96fa5faab64bb65cbd30d4289e20e6130ef535a93ef9a49f42eda893ea7",
+        "details": {
+          "parent_model": "",
+          "format": "gguf",
+          "family": "qwen35",
+          "families": [
+            "qwen35"
+          ],
+          "parameter_size": "9.7B",
+          "quantization_level": "Q4_K_M"
+        }
+      }
+    ]
+  },
+  "live_repairs": [
+    {
+      "variant": "historical_repair",
+      "generation": {
+        "response": "```veritok\nf0 (text:S) -> [S] !p\n00: sp text \",\" : [S] !p\n01: fl 00 (x:S -> tr x) : [S] !p\n02: fl 01 (x:S -> lo x) : [S] !p\n03: fl 02 (x:S -> != x \"\") : [S] !p\n04: srt 03 : [S] !p\nr 04\n```",
+        "input_tokens": 1310,
+        "output_tokens": 116,
+        "wall_seconds": 327.23017692400026,
+        "done_reason": "stop",
+        "thinking": null,
+        "load_duration_ns": 30806242524,
+        "eval_duration_ns": 57284206493,
+        "request_options": {
+          "temperature": 0,
+          "seed": 7,
+          "num_predict": 192,
+          "num_ctx": 4096
+        },
+        "messages": [
+          {
+            "role": "system",
+            "content": "You write programs exclusively in VeriTok (flat SSA IR, no indentation, no braces).\n\nFORMAT:\nf<id> (<param>:<Type>, ...) -> <ReturnType> <Effects>\n00: <opcode> <args...> : <Type> <Effects>\n01: <opcode> <args...> : <Type> <Effects>\nr <register>\n\nRULES:\n1. Line labels start at 00 and increment by one, always with a leading zero: 00, 01, ... 09, 010, 011. The result of line 00 is register 00.\n2. Zero-padded tokens (00, 01, 010) are ALWAYS registers. Unpadded numbers (0, 1, 2, 10, 42) are ALWAYS integer literals. Never reference a register before it is defined.\n3. Every instruction ends with `: <Type> <Effects>`. The function ends with `r <register>` (or `r _` for void).\n4. TYPES: I (int), F (float), S (str), B (bool: T/F), V (void: _), [T] (list), {K:V} (dict), Obj (any), T? (optional, ~ is none), Res (Ok/Err), Res[T].\n   I does not become F implicitly: use `tf <reg>` to convert.\n5. EFFECTS: !p pure, !e error, !io I/O, !st state. Combine as !io!e. A !p function may contain only !p instructions. Use the exact effects from the requested signature.\n6. OPCODES, all prefix:\n   - arithmetic: + - * / %   ( `/` on two I gives F unless the line declares `: I`, which makes it floor division )\n   - compare: = != < > <= >=   logic: & | and `! b`   (`&` and `|` need B operands and short-circuit)\n   - collections: `mp col (x:T -> expr)` map, `fl col (x:T -> bool)` filter, `gt col key_or_index` get\n   - library: `ln` length, `sm` sum, `mn`/`mx` min/max, `srt col` sort (or `srt col (x:T -> key)`), `rv` reverse,\n     `rd col init (acc:A, x:T -> expr)` fold, `rng n` or `rng a b` range, `has col key` membership,\n     `kz d`/`vz d` dict keys/values, `sp s sep` split, `jn parts sep` join, `up`/`lo`/`tr` case and trim,\n     `sub s from to` substring, `ts v` to string, `tf v` to float, `ti v` to int\n   - control: `? cond a b` conditional, `?df opt default` optional fallback, `?ok res` unwrap\n   - `gt` on a missing dict key raises unless the line declares an optional type `T?`, which yields `~`\n7. There is no loop and no zip. Pair two lists by index with `rng` + `gt`. Accumulate with `rd`.\n8. Output ONLY the program inside one ```veritok code block. No prose, no explanation.\n\nEXAMPLE\nTask: return the count of numbers in nums above lo, as a string prefixed with \"n=\".\n```veritok\nf0 (nums:[I], lo:I) -> S !p\n00: fl nums (x:I -> > x lo) : [I] !p\n01: ln 00 : I !p\n02: + \"n=\" (ts 01) : S !p\nr 02\n```\n\nEXTERNAL CALLS: copy @py.name#hash from the manifest. These tools return raw typed values, not Res.\n@py.price#36c8 (S) -> I !io!e\n@py.shipping#20bd (I) -> I !io!e\n@py.discount#3357 (I, pct?=I) -> I !p\n@py.reserve#7e87 (S, I) -> S !io!st!e\n@py.charge#466a (I) -> S !io!st!e"
+          },
+          {
+            "role": "user",
+            "content": "Task: Split text on commas, strip each item, lowercase, drop empty items, sort ascending, preserve duplicates.\nRequired signature: f0 (text:S) -> [S] !p\nPublic examples: [[[\" Bob, alice \"], [\"alice\", \"bob\"]]]"
+          },
+          {
+            "role": "assistant",
+            "content": "```veritok\nf0 (text:S) -> [S] !p\n00: sp text \",\" : [S] !p\n01: fl 00 (x:S -> tr x) : [S] !p\n02: fl 01 (x:S -> lo x) : [S] !p\n03: fl 02 (x:S -> != x \"\") : [S] !p\n04: srt 03 : [S] !p\nr 04\n```"
+          },
+          {
+            "role": "user",
+            "content": "Validation rejected the program:\nFunction 'f0' (src 3): 'fl' predicate must return 'B', got 'S'\n  3 | 01: fl 00 (x:S -> tr x) : [S] !p\n    |     ^^^^^^^^^^^^^^^^^^^\nFunction 'f0' (src 4): 'fl' predicate must return 'B', got 'S'\n  4 | 02: fl 01 (x:S -> lo x) : [S] !p\n    |     ^^^^^^^^^^^^^^^^^^^\nReturn only corrected code."
+          }
+        ]
+      },
+      "source": "f0 (text:S) -> [S] !p\n00: sp text \",\" : [S] !p\n01: fl 00 (x:S -> tr x) : [S] !p\n02: fl 01 (x:S -> lo x) : [S] !p\n03: fl 02 (x:S -> != x \"\") : [S] !p\n04: srt 03 : [S] !p\nr 04",
+      "assessment": {
+        "verdict": "static_rejection",
+        "problems": [
+          "Function 'f0' (src 3): 'fl' predicate must return 'B', got 'S'\n  3 | 01: fl 00 (x:S -> tr x) : [S] !p\n    |     ^^^^^^^^^^^^^^^^^^^\n  hint: If the lambda transforms each element, use 'mp' with the same lambda. If it selects elements, keep 'fl' and return a boolean comparison. Do not silently coerce the result to bool.",
+          "Function 'f0' (src 4): 'fl' predicate must return 'B', got 'S'\n  4 | 02: fl 01 (x:S -> lo x) : [S] !p\n    |     ^^^^^^^^^^^^^^^^^^^\n  hint: If the lambda transforms each element, use 'mp' with the same lambda. If it selects elements, keep 'fl' and return a boolean comparison. Do not silently coerce the result to bool."
+        ],
+        "diagnostics": [
+          {
+            "kind": "TypeValidationError",
+            "code": "VT_FILTER_PREDICATE",
+            "details": {
+              "operator": "fl",
+              "expected_type": "B",
+              "actual_type": "S",
+              "alternatives": [
+                "mp for transformation",
+                "fl with a boolean predicate"
+              ]
+            },
+            "phase": 1,
+            "message": "Function 'f0' (src 3): 'fl' predicate must return 'B', got 'S'",
+            "function": "f0",
+            "line": "01",
+            "source_line": 3,
+            "raw": "01: fl 00 (x:S -> tr x) : [S] !p",
+            "hint": "If the lambda transforms each element, use 'mp' with the same lambda. If it selects elements, keep 'fl' and return a boolean comparison. Do not silently coerce the result to bool."
+          },
+          {
+            "kind": "TypeValidationError",
+            "code": "VT_FILTER_PREDICATE",
+            "details": {
+              "operator": "fl",
+              "expected_type": "B",
+              "actual_type": "S",
+              "alternatives": [
+                "mp for transformation",
+                "fl with a boolean predicate"
+              ]
+            },
+            "phase": 1,
+            "message": "Function 'f0' (src 4): 'fl' predicate must return 'B', got 'S'",
+            "function": "f0",
+            "line": "02",
+            "source_line": 4,
+            "raw": "02: fl 01 (x:S -> lo x) : [S] !p",
+            "hint": "If the lambda transforms each element, use 'mp' with the same lambda. If it selects elements, keep 'fl' and return a boolean comparison. Do not silently coerce the result to bool."
+          }
+        ],
+        "cases": [],
+        "writes": 0,
+        "validation_seconds": 0.003609723993577063
+      }
+    },
+    {
+      "variant": "compact_repair",
+      "status": "budget_exhausted",
+      "generation": {
+        "response": "```veritok\nf0 (text:S) -> [S] !p\n00: sp text \",\" : [S] !p\n01: mp 00 (x:S -> tr x) : [S] !p\n02: mp 01 (x:S -> lo x) : [S] !p\n03: mp 02 (x:S -> != x \"\") : [S] !p\n04: srt 03 : [S] !p\nr 04\n```",
+        "input_tokens": 869,
+        "output_tokens": 116,
+        "wall_seconds": 186.00061334099155,
+        "done_reason": "stop",
+        "thinking": null,
+        "load_duration_ns": 923972505,
+        "eval_duration_ns": 54464229946,
+        "request_options": {
+          "temperature": 0,
+          "seed": 7,
+          "num_predict": 192,
+          "num_ctx": 4096
+        },
+        "messages": [
+          {
+            "role": "system",
+            "content": "You write VeriTok. Return only one ```veritok program, no prose.\nUse the exact requested function signature. Every instruction is: 00: prefix-expression : Type Effects\nRegisters: 00,01,...09,010,011; unpadded integers are literals. Never read a future register.\nEnd each function with r REGISTER (r _ for void). Types: I int,F float,S string,B bool T/F,V void _,[T],{K:V},T? none ~,Res[T] Ok/Err,Obj dynamic.\nEffects: !p pure,!e error,!io IO,!st state; required <= instruction <= function <= host policy. Never widen host permissions.\nArithmetic + - * / %; comparisons = != < > <= >=; logic & | ! needs B. Top-level / with : I floors, otherwise divides to F. No implicit I-to-F: tf converts; ti truncates; ts renders text.\n? condition yes no is lazy; ?df optional fallback is lazy. & and | short-circuit; other expressions/lines are eager. Recursive calls must be inside a lazy ? branch.\nExternal calls: copy exact @namespace.name#hash from MANIFEST; keywords are name=value. Copy the declared return/effects; do not assume Res wrapping. Hidden host context is not a program argument.\nCollections: mp xs (x:I -> expression) TRANSFORMS elements; fl xs (x:I -> boolean) KEEPS original elements. fl predicates MUST return B; tr/lo/up return S and belong in mp.\nln length; sm sum; mn/mx nonempty min/max; srt xs or srt xs (x:I -> key); rv reverse; rng n or rng a b; gt xs index; rd xs init (acc:I,x:I -> expression). No zip: pair lists using rng + gt.\nExample (filter then transform):\nf0 (xs:[I]) -> [I] !p\n00: fl xs (x:I -> > x 0) : [I] !p\n01: mp 00 (x:I -> * x 2) : [I] !p\nr 01\nStrings: tr s strips; lo/up s changes case; sp s sep splits; jn strings sep joins; sub s start end slices (end exclusive). Use mp to transform a list of strings.\nMANIFEST (only these tools):\n(empty; no external calls)"
+          },
+          {
+            "role": "user",
+            "content": "Task: Split text on commas, strip each item, lowercase, drop empty items, sort ascending, preserve duplicates.\nRequired signature: f0 (text:S) -> [S] !p\nPublic examples: [[[\" Bob, alice \"], [\"alice\", \"bob\"]]]\nReturn the complete corrected ```veritok program.\nCurrent candidate:\nf0 (text:S) -> [S] !p\n00: sp text \",\" : [S] !p\n01: fl 00 (x:S -> tr x) : [S] !p\n02: fl 01 (x:S -> lo x) : [S] !p\n03: fl 02 (x:S -> != x \"\") : [S] !p\n04: srt 03 : [S] !p\nr 04\nDiagnostics:\n[{\"code\":\"VT_FILTER_PREDICATE\",\"kind\":\"TypeValidationError\",\"function\":\"f0\",\"line\":\"01\",\"source_line\":3,\"message\":\"Filter predicate returns S; expected B.\",\"hint\":\"Use mp for transformation, or make fl return a boolean comparison.\",\"details\":{\"operator\":\"fl\",\"expected_type\":\"B\",\"actual_type\":\"S\"}},{\"code\":\"VT_FILTER_PREDICATE\",\"kind\":\"TypeValidationError\",\"function\":\"f0\",\"line\":\"02\",\"source_line\":4,\"message\":\"Filter predicate returns S; expected B.\",\"hint\":\"Use mp for transformation, or make fl return a boolean comparison.\",\"details\":{\"operator\":\"fl\",\"expected_type\":\"B\",\"actual_type\":\"S\"}}]"
+          }
+        ]
+      },
+      "source": "f0 (text:S) -> [S] !p\n00: sp text \",\" : [S] !p\n01: mp 00 (x:S -> tr x) : [S] !p\n02: mp 01 (x:S -> lo x) : [S] !p\n03: mp 02 (x:S -> != x \"\") : [S] !p\n04: srt 03 : [S] !p\nr 04",
+      "repair_result": {
+        "status": "budget_exhausted",
+        "source": "f0 (text:S) -> [S] !p\n00: sp text \",\" : [S] !p\n01: mp 00 (x:S -> tr x) : [S] !p\n02: mp 01 (x:S -> lo x) : [S] !p\n03: mp 02 (x:S -> != x \"\") : [S] !p\n04: srt 03 : [S] !p\nr 04",
+        "plan": null,
+        "attempts": [
+          {
+            "messages": [
+              {
+                "role": "system",
+                "content": "You write VeriTok. Return only one ```veritok program, no prose.\nUse the exact requested function signature. Every instruction is: 00: prefix-expression : Type Effects\nRegisters: 00,01,...09,010,011; unpadded integers are literals. Never read a future register.\nEnd each function with r REGISTER (r _ for void). Types: I int,F float,S string,B bool T/F,V void _,[T],{K:V},T? none ~,Res[T] Ok/Err,Obj dynamic.\nEffects: !p pure,!e error,!io IO,!st state; required <= instruction <= function <= host policy. Never widen host permissions.\nArithmetic + - * / %; comparisons = != < > <= >=; logic & | ! needs B. Top-level / with : I floors, otherwise divides to F. No implicit I-to-F: tf converts; ti truncates; ts renders text.\n? condition yes no is lazy; ?df optional fallback is lazy. & and | short-circuit; other expressions/lines are eager. Recursive calls must be inside a lazy ? branch.\nExternal calls: copy exact @namespace.name#hash from MANIFEST; keywords are name=value. Copy the declared return/effects; do not assume Res wrapping. Hidden host context is not a program argument.\nCollections: mp xs (x:I -> expression) TRANSFORMS elements; fl xs (x:I -> boolean) KEEPS original elements. fl predicates MUST return B; tr/lo/up return S and belong in mp.\nln length; sm sum; mn/mx nonempty min/max; srt xs or srt xs (x:I -> key); rv reverse; rng n or rng a b; gt xs index; rd xs init (acc:I,x:I -> expression). No zip: pair lists using rng + gt.\nExample (filter then transform):\nf0 (xs:[I]) -> [I] !p\n00: fl xs (x:I -> > x 0) : [I] !p\n01: mp 00 (x:I -> * x 2) : [I] !p\nr 01\nStrings: tr s strips; lo/up s changes case; sp s sep splits; jn strings sep joins; sub s start end slices (end exclusive). Use mp to transform a list of strings.\nMANIFEST (only these tools):\n(empty; no external calls)"
+              },
+              {
+                "role": "user",
+                "content": "Task: Split text on commas, strip each item, lowercase, drop empty items, sort ascending, preserve duplicates.\nRequired signature: f0 (text:S) -> [S] !p\nPublic examples: [[[\" Bob, alice \"], [\"alice\", \"bob\"]]]\nReturn the complete corrected ```veritok program.\nCurrent candidate:\nf0 (text:S) -> [S] !p\n00: sp text \",\" : [S] !p\n01: fl 00 (x:S -> tr x) : [S] !p\n02: fl 01 (x:S -> lo x) : [S] !p\n03: fl 02 (x:S -> != x \"\") : [S] !p\n04: srt 03 : [S] !p\nr 04\nDiagnostics:\n[{\"code\":\"VT_FILTER_PREDICATE\",\"kind\":\"TypeValidationError\",\"function\":\"f0\",\"line\":\"01\",\"source_line\":3,\"message\":\"Filter predicate returns S; expected B.\",\"hint\":\"Use mp for transformation, or make fl return a boolean comparison.\",\"details\":{\"operator\":\"fl\",\"expected_type\":\"B\",\"actual_type\":\"S\"}},{\"code\":\"VT_FILTER_PREDICATE\",\"kind\":\"TypeValidationError\",\"function\":\"f0\",\"line\":\"02\",\"source_line\":4,\"message\":\"Filter predicate returns S; expected B.\",\"hint\":\"Use mp for transformation, or make fl return a boolean comparison.\",\"details\":{\"operator\":\"fl\",\"expected_type\":\"B\",\"actual_type\":\"S\"}}]"
+              }
+            ],
+            "reply": "```veritok\nf0 (text:S) -> [S] !p\n00: sp text \",\" : [S] !p\n01: mp 00 (x:S -> tr x) : [S] !p\n02: mp 01 (x:S -> lo x) : [S] !p\n03: mp 02 (x:S -> != x \"\") : [S] !p\n04: srt 03 : [S] !p\nr 04\n```",
+            "source": "f0 (text:S) -> [S] !p\n00: sp text \",\" : [S] !p\n01: mp 00 (x:S -> tr x) : [S] !p\n02: mp 01 (x:S -> lo x) : [S] !p\n03: mp 02 (x:S -> != x \"\") : [S] !p\n04: srt 03 : [S] !p\nr 04",
+            "response_mode": "full",
+            "diagnostics": [
+              {
+                "kind": "TypeValidationError",
+                "code": "VT_RESULT_TYPE",
+                "details": {
+                  "actual_type": "[B]",
+                  "declared_type": "[S]"
+                },
+                "phase": 1,
+                "message": "Function 'f0' line 03 (src 5): expression has type '[B]', incompatible with declared '[S]'",
+                "function": "f0",
+                "line": "03",
+                "source_line": 5,
+                "raw": "03: mp 02 (x:S -> != x \"\") : [S] !p",
+                "hint": null
+              }
+            ],
+            "input_tokens": 869,
+            "output_tokens": 116,
+            "seconds": 186.00061334099155
+          }
+        ],
+        "reason": ""
+      },
+      "assessment": {
+        "verdict": "static_rejection",
+        "problems": [
+          "Function 'f0' line 03 (src 5): expression has type '[B]', incompatible with declared '[S]'\n  5 | 03: mp 02 (x:S -> != x \"\") : [S] !p\n    |     ^^^^^^^^^^^^^^^^^^^^^^"
+        ],
+        "diagnostics": [
+          {
+            "kind": "TypeValidationError",
+            "code": "VT_RESULT_TYPE",
+            "details": {
+              "actual_type": "[B]",
+              "declared_type": "[S]"
+            },
+            "phase": 1,
+            "message": "Function 'f0' line 03 (src 5): expression has type '[B]', incompatible with declared '[S]'",
+            "function": "f0",
+            "line": "03",
+            "source_line": 5,
+            "raw": "03: mp 02 (x:S -> != x \"\") : [S] !p",
+            "hint": null
+          }
+        ],
+        "cases": [],
+        "writes": 0,
+        "validation_seconds": 0.0014552549982909113
+      }
+    }
+  ]
+}

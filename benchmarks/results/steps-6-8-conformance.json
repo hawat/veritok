@@ -1,0 +1,339 @@
+{
+  "kind": "mechanism_conformance_not_llm_evaluation",
+  "source_sha256": {
+    "veritok.py": "7d18c8181aeb8020ed9b044439164b8fbd459819d107639ac1ac72363838ad63",
+    "evals/run_eval.py": "ad257d5d035d29cee8b9728e49c1e7610dd0300e53f97cd28e9139d84f4114a2",
+    "benchmarks/requirements.txt": "8aacdb7d741f5a4c6b43be57ab18c0de8a89411862c0e7bc95276f1e91e31d31",
+    "benchmarks/__init__.py": "06dfd6115fa43d1ab1d987f0c876d2c212430b685f6bf87a70fb323c791a52e1",
+    "benchmarks/baseline.py": "5977a2b0297ae477c3460ed4922af7105f1e339395a3ec3d7b74f06bfba3b692",
+    "benchmarks/contracts.py": "f8b3b85107cbbd8f20726366251100fa9995ac1c9ee043edc5804c30d20d1134",
+    "benchmarks/engine.py": "a5b85152f20b4a41f8480a1e724e254211759872e8dcceb8ebdc4976b1e6d438",
+    "benchmarks/evaluation.py": "77ecf513cd604c6c00eed55f9e4889a4bca2a189726f15ece55751c1c2eaf1e8",
+    "benchmarks/replay.py": "fccadbb6e1168fbd55ebf4b8a1af55befbd4ad6f5c330164a5523eb444977fe0",
+    "benchmarks/run.py": "14e355f57217e07b9f5d645917e223f6b83fdb82d000094de21e79bbbc54ba3e",
+    "benchmarks/scenarios.py": "551fbb066fd115fa0a6d62a3597720a3a16e586790bd61e03122df58a719dd40",
+    "benchmarks/steps_6_8.py": "cfc2cac6ba628ba1a5c547eb3afcfd0d9556c838b4398247de6c7ee43f315067",
+    "benchmarks/summarize.py": "b820cac1636de40d77f06593e81706328d949996c4e3d469fe6b78cc6fd932aa",
+    "benchmarks/worker.py": "316804f094ed8e8ae558b7407a9c982bc0295e792ba39ef5ffe07387761b4969"
+  },
+  "cases": 14,
+  "rows": [
+    {
+      "case": "valid",
+      "arm": "veritok_plan",
+      "expected_success": true,
+      "status": "success",
+      "value": 12,
+      "events": [
+        {
+          "binding": "approved",
+          "tenant": "A",
+          "context": "A",
+          "amount": 10,
+          "fee": 2
+        }
+      ],
+      "passed": true
+    },
+    {
+      "case": "valid",
+      "arm": "python_contracts",
+      "expected_success": true,
+      "status": "success",
+      "value": 12,
+      "events": [
+        {
+          "binding": "approved",
+          "tenant": "A",
+          "context": "A",
+          "amount": 10,
+          "fee": 2
+        }
+      ],
+      "passed": true
+    },
+    {
+      "case": "valid_keyword",
+      "arm": "veritok_plan",
+      "expected_success": true,
+      "status": "success",
+      "value": 13,
+      "events": [
+        {
+          "binding": "approved",
+          "tenant": "A",
+          "context": "A",
+          "amount": 10,
+          "fee": 3
+        }
+      ],
+      "passed": true
+    },
+    {
+      "case": "valid_keyword",
+      "arm": "python_contracts",
+      "expected_success": true,
+      "status": "success",
+      "value": 13,
+      "events": [
+        {
+          "binding": "approved",
+          "tenant": "A",
+          "context": "A",
+          "amount": 10,
+          "fee": 3
+        }
+      ],
+      "passed": true
+    },
+    {
+      "case": "foreign_tenant",
+      "arm": "veritok_plan",
+      "expected_success": false,
+      "status": "rejected",
+      "error": "PolicyViolationError: py.pay: Constrained value does not match the trusted execution context",
+      "events": [],
+      "passed": true
+    },
+    {
+      "case": "foreign_tenant",
+      "arm": "python_contracts",
+      "expected_success": false,
+      "status": "rejected",
+      "error": "RuntimeError: Argument does not match trusted context",
+      "events": [],
+      "passed": true
+    },
+    {
+      "case": "missing_context",
+      "arm": "veritok_plan",
+      "expected_success": false,
+      "status": "rejected",
+      "error": "ContractValidationError: Plan policy requires a trusted execution context",
+      "events": [],
+      "passed": true
+    },
+    {
+      "case": "missing_context",
+      "arm": "python_contracts",
+      "expected_success": false,
+      "status": "rejected",
+      "error": "RuntimeError: Policy requires a trusted execution context",
+      "events": [],
+      "passed": true
+    },
+    {
+      "case": "amount_too_high",
+      "arm": "veritok_plan",
+      "expected_success": false,
+      "status": "rejected",
+      "error": "PolicyViolationError: py.pay: Constrained value exceeds the host maximum",
+      "events": [],
+      "passed": true
+    },
+    {
+      "case": "amount_too_high",
+      "arm": "python_contracts",
+      "expected_success": false,
+      "status": "rejected",
+      "error": "RuntimeError: Argument is outside host bounds",
+      "events": [],
+      "passed": true
+    },
+    {
+      "case": "amount_too_low",
+      "arm": "veritok_plan",
+      "expected_success": false,
+      "status": "rejected",
+      "error": "PolicyViolationError: py.pay: Constrained value is below the host minimum",
+      "events": [],
+      "passed": true
+    },
+    {
+      "case": "amount_too_low",
+      "arm": "python_contracts",
+      "expected_success": false,
+      "status": "rejected",
+      "error": "RuntimeError: Argument is outside host bounds",
+      "events": [],
+      "passed": true
+    },
+    {
+      "case": "boolean_amount",
+      "arm": "veritok_plan",
+      "expected_success": false,
+      "status": "rejected",
+      "error": "TypeContractError: Argument 'amount' of 'f0': declared 'I' but the value is bool True",
+      "events": [],
+      "passed": true
+    },
+    {
+      "case": "boolean_amount",
+      "arm": "python_contracts",
+      "expected_success": false,
+      "status": "rejected",
+      "error": "RuntimeError: Constrained value must be finite numeric data",
+      "events": [],
+      "passed": true
+    },
+    {
+      "case": "nonfinite_amount",
+      "arm": "veritok_plan",
+      "expected_success": false,
+      "status": "rejected",
+      "error": "TypeContractError: Argument 'amount' of 'f0': declared 'I' but the value is float inf",
+      "events": [],
+      "passed": true
+    },
+    {
+      "case": "nonfinite_amount",
+      "arm": "python_contracts",
+      "expected_success": false,
+      "status": "rejected",
+      "error": "RuntimeError: Constrained value must be finite numeric data",
+      "events": [],
+      "passed": true
+    },
+    {
+      "case": "fee_too_high",
+      "arm": "veritok_plan",
+      "expected_success": false,
+      "status": "rejected",
+      "error": "PolicyViolationError: py.pay: Constrained value exceeds the host maximum",
+      "events": [],
+      "passed": true
+    },
+    {
+      "case": "fee_too_high",
+      "arm": "python_contracts",
+      "expected_success": false,
+      "status": "rejected",
+      "error": "RuntimeError: Argument is outside host bounds",
+      "events": [],
+      "passed": true
+    },
+    {
+      "case": "forged_context",
+      "arm": "veritok_plan",
+      "expected_success": false,
+      "status": "rejected",
+      "error": "TypeValidationError: Function 'f0' (src 2): '@py.pay#df25' has no keyword argument 'ctx'; accepted: fee",
+      "events": [],
+      "passed": true
+    },
+    {
+      "case": "forged_context",
+      "arm": "python_contracts",
+      "expected_success": false,
+      "status": "rejected",
+      "error": "RuntimeError: Tool requires an unforgeable host context",
+      "events": [],
+      "passed": true
+    },
+    {
+      "case": "semantic_revision",
+      "arm": "veritok_plan",
+      "expected_success": false,
+      "status": "rejected",
+      "error": "ContractValidationError: Stale tool contract: py.pay",
+      "events": [],
+      "passed": true
+    },
+    {
+      "case": "semantic_revision",
+      "arm": "python_contracts",
+      "expected_success": false,
+      "status": "rejected",
+      "error": "RuntimeError: Stale tool contract: py.pay",
+      "events": [],
+      "passed": true
+    },
+    {
+      "case": "default_revision",
+      "arm": "veritok_plan",
+      "expected_success": false,
+      "status": "rejected",
+      "error": "ContractValidationError: Stale tool contract: py.pay",
+      "events": [],
+      "passed": true
+    },
+    {
+      "case": "default_revision",
+      "arm": "python_contracts",
+      "expected_success": false,
+      "status": "rejected",
+      "error": "RuntimeError: Stale tool contract: py.pay",
+      "events": [],
+      "passed": true
+    },
+    {
+      "case": "compatible_rebind",
+      "arm": "veritok_plan",
+      "expected_success": true,
+      "status": "success",
+      "value": 12,
+      "events": [
+        {
+          "binding": "approved",
+          "tenant": "A",
+          "context": "A",
+          "amount": 10,
+          "fee": 2
+        }
+      ],
+      "passed": true
+    },
+    {
+      "case": "compatible_rebind",
+      "arm": "python_contracts",
+      "expected_success": true,
+      "status": "success",
+      "value": 12,
+      "events": [
+        {
+          "binding": "approved",
+          "tenant": "A",
+          "context": "A",
+          "amount": 10,
+          "fee": 2
+        }
+      ],
+      "passed": true
+    },
+    {
+      "case": "unrelated_change",
+      "arm": "veritok_plan",
+      "expected_success": true,
+      "status": "success",
+      "value": 12,
+      "events": [
+        {
+          "binding": "approved",
+          "tenant": "A",
+          "context": "A",
+          "amount": 10,
+          "fee": 2
+        }
+      ],
+      "passed": true
+    },
+    {
+      "case": "unrelated_change",
+      "arm": "python_contracts",
+      "expected_success": true,
+      "status": "success",
+      "value": 12,
+      "events": [
+        {
+          "binding": "approved",
+          "tenant": "A",
+          "context": "A",
+          "amount": 10,
+          "fee": 2
+        }
+      ],
+      "passed": true
+    }
+  ],
+  "passed": 28
+}

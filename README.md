@@ -26,7 +26,7 @@ Flat SSA, one instruction per line, no indentation and no brace matching to get 
 | Hid I/O inside a function declared pure | before execution | `required(line) ⊆ declared(line) ⊆ effects(function)` |
 | Referenced a register that does not exist yet | before execution | SSA registers are append-only and never forward-referenced |
 | Got a value whose real type contradicts the declaration | at that line | the VM verifies the declared type of every instruction |
-| Wrote code that never terminates | at the step budget | step, time and call-depth budgets |
+| Unbounded interpreted recursion or iteration | at the step budget | cooperative step, time and call-depth budgets |
 
 A mistake reported before execution costs an LLM one round trip. The same mistake found three lines deeper into a Python traceback costs several, and may not be found at all.
 
@@ -120,6 +120,66 @@ python3 tests/test_veritok.py
 python3 -m pytest
 ```
 
+## Host-owned execution policies
+
+Use `VeriTokInterpreter.guarded(manifest, policy=...)` for application-controlled execution. With no policy argument it grants no external tools. The existing constructor without `policy=` retains legacy behavior.
+
+```python
+from veritok import ExecutionPolicy, PyBridge, VeriTokInterpreter
+
+bridge = PyBridge()
+def read_total(order_id: str) -> int:
+    return {"A": 1200}[order_id]
+bridge.register(read_total, effects="!io!e", wrap_result=False)
+policy = ExecutionPolicy(
+    allowed_tools={"py.read_total"},
+    allowed_effects={"io", "e"},
+    max_calls=1,
+    tool_call_limits={"py.read_total": 1},
+)
+interp = VeriTokInterpreter.guarded(bridge.manifest, policy=policy)
+source = f"f0 (order_id:S) -> I !io!e\n00: {bridge.ref('read_total')} order_id : I !io!e\nr 00"
+assert interp.run(source, args=["A"]) == 1200
+```
+
+Permissions are copied into an immutable policy. Program declarations cannot widen them. The validator checks the selected entry's effect ceiling and external calls in every function, including helper and lambda bodies. The VM rechecks permissions immediately before host calls and counts attempted calls across helpers, lambdas, recursion and reentrant calls to the same VM. A fresh top-level execution starts a fresh call budget; host failures consume budget too.
+
+Static policy failures are `PolicyValidationError`; runtime permission/budget failures are `PolicyViolationError`. A positive call limit can stop a program after earlier permitted effects have happened: this is not a transaction or an idempotency guarantee. Argument restrictions, trusted tenant context and frozen compiled plans are available as described below.
+
+## Argument constraints and compiled plans (steps 6-8, unreleased)
+
+`ArgumentRule` constrains a parameter name or source positional index, optionally at a dictionary/list path. It supports inclusive numeric bounds, a type-strict scalar allowlist, and equality to a field of an application-owned `ExecutionContext`. Numeric bounds reject booleans and nonfinite numbers. Rules apply to effective values, including captured defaults. Constrained ordinary containers are isolated before checking and invocation; they are passed as value snapshots rather than mutable shared input handles.
+
+```python
+from veritok import ArgumentRule, ExecutionContext, ExecutionPolicy, VeriTokInterpreter
+
+policy = ExecutionPolicy(
+    allowed_tools={"py.charge"}, allowed_effects={"io", "st", "e"}, max_calls=1,
+    require_context=True,
+    argument_rules={"py.charge": [
+        ArgumentRule("tenant_id", equals_context="tenant_id"),
+        ArgumentRule("amount", min_value=1, max_value=10000),
+        ArgumentRule("currency", allowed_values=("PLN",)),
+    ]},
+)
+# Register the real adapter with context_parameter="ctx" and behavior_version="gross-cents-v1".
+# The ctx parameter must be keyword-only and is never exposed to model-generated code.
+interpreter = VeriTokInterpreter.guarded(bridge.manifest, policy=policy)
+request_context = ExecutionContext("tenant-A", {"actor_id": "operator-7"})
+plan = interpreter.compile_plan(source, context=request_context)
+result = interpreter.execute_plan(plan, ["tenant-A", 1200], context=request_context)
+```
+
+A context-bound plan requires the explicit **current host context** at execution, matching the compiled context. Generated arguments cannot supply or replace it. A tool adapter must use that context for its actual data access; VeriTok cannot infer resource ownership from an arbitrary record ID.
+
+`compile_plan()` captures a read-only reachable program, tool bindings, policy, context, resource limits and a full used-dependency lock. `execute_plan()` first checks current policy, language version, limits and used contracts, then executes only the captured bindings. Replacing a tool with a compatible registration cannot hot-swap the approved callable. A used semantic revision or default change blocks the old plan; unrelated tools do not invalidate it.
+
+The legacy four-character call hash remains unchanged. Full contract fingerprints additionally cover `behavior_version`, supported captured defaults (with container and scalar types), binding shape, result wrapping and context injection. Defaults are captured on registration, and controlled calls explicitly materialize fresh copies. Update a registration when changing its declared contract. Host implementations, globals, closures and remote state are trusted; behavior revisions must be maintained by the integrator.
+
+For source caches, persist `plan.dependencies.to_dict()` next to the source, restore it using `DependencyLock.from_dict()`, and pass it as `dependencies=` to `compile_plan()`. This rejects stale used contracts and language versions. Omitting the saved lock means compiling a fresh candidate against current contracts; it cannot detect that the source came from an old semantic cache.
+
+Compiled-plan metadata is inspectable with `plan.to_dict()` and `plan.fingerprint`. Metadata is not an executable plan or a signed authorization. Plans require inspectable host signatures and supported serializable defaults; wrap opaque bindings explicitly. A complete standard-library-only demo is [`examples/guarded_plan.py`](./examples/guarded_plan.py).
+
 ## How execution works
 
 ```
@@ -149,6 +209,14 @@ VeriTok source (.vt / str)
 | [`tests/test_veritok.py`](./tests/test_veritok.py) | The test suite: under pytest, or standalone with no dependencies. |
 | [`CHANGELOG.md`](./CHANGELOG.md) | Version history, with breaking changes called out. |
 
+## Decision benchmarks
+
+[`benchmarks/`](./benchmarks/README.md) contains three application projects comparing VeriTok with execution-only, statically checked and manifest-guarded Python: pure data rules, API workflows and cached-contract migration. Deterministic probes and live local-model runs are reported separately.
+
+Implementation steps 1-5 (baseline snapshot, reserved evaluation suite, per-tool Python baseline and native execution policies) are documented in [`benchmarks/STEPS_1_5.md`](./benchmarks/STEPS_1_5.md).
+
+Implementation steps 6-8 and their verification are documented in [`benchmarks/STEPS_6_8.md`](./benchmarks/STEPS_6_8.md).
+
 ## Status
 
 VeriTok is a working language, not a finished product. The mechanisms described above are implemented and tested; what is *not* yet established is the claim that motivates the whole thing — that an LLM writes more correct code in VeriTok than in Python.
@@ -156,6 +224,8 @@ VeriTok is a working language, not a finished product. The mechanisms described 
 <!-- EVAL-RESULTS -->
 
 Known limits, stated plainly:
+
+- Time limits are cooperative and cannot interrupt blocking Python calls or single native operations. There is no hard memory limit. External effects are trusted declarations; deterministic results require deterministic host functions and inputs.
 
 - The `/` opcode picks integer division from the declared type of its *instruction*, so it is only selectable at the top level of a line, not inside a nested subexpression.
 - Instructions evaluate eagerly, so a recursive call must sit inside a lazy `?` branch; a base case on its own line will not stop it (see SPEC §8.1).
@@ -168,3 +238,11 @@ Known limits, stated plainly:
 [MIT](./LICENSE) — Copyright (c) 2026 Piotr Kostrzewa, original author of the VeriTok language.
 
 Use, copy, modify, merge, publish, distribute, sublicense and sell it, in closed products too, on one condition: **the copyright notice and the license text must be kept in all copies and substantial portions.**
+
+## Compact generation and repair (unreleased)
+
+The optional stdlib-only `veritok_llm` module builds task-scoped prompts and repairs candidates without executing tools. `generate_plan()` returns a statically checked plan; the host decides when to execute it. It stops duplicate candidates and cycles, checks bounded instruction patches against the current source, and preserves host permissions and dependency locks. See [integration](LLM_INTEGRATION.md#recommended-compile-only-generation-and-repair) and [steps 9–10 results](benchmarks/STEPS_9_10.md).
+
+## Step 11: sealed evaluation completed
+
+The frozen v0.4 evaluation with Qwen3.5 resolved 3/9 tasks for VeriTok and 7/9 for each Python arm. No generation source or sealed suite was modified during the run. See [the evaluation and business decision](benchmarks/STEP_11.md). This is a nine-task diagnostic result, not a population estimate.

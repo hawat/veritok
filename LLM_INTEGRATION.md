@@ -9,7 +9,7 @@ Ready-made system prompts, the manifest-injection pattern and the *generate → 
 1. **Unambiguous SSA with no indentation.** Every line stands on its own and starts with a sequential label (`00:`, `01:`, ...), which removes brace matching and indentation from the set of things a model can get wrong.
 2. **Hallucination protection is built into the call syntax.** The model **must** copy the exact `@namespace.func#xxxx` token from the manifest it was given. An invented function or a mangled hash is stopped by `StaticValidator` (`SignatureHashError` / `ManifestError`) before any code runs.
 3. **Types and effects as deterministic feedback.** If the model gets a type wrong or performs `!io` inside a `!p` function, the validator answers with the exact line and the reason, so the model can fix it without anything being executed.
-4. **Every error in one pass.** `interp.diagnose(code)` returns the whole list of problems — `render()` for the model (source line, caret, hint), `to_dict()` for your code — so one repair round trip fixes all of them instead of discovering them one at a time.
+4. **Every error in one pass.** `interp.diagnose(code)` returns the whole list of problems — `render()` for the model (source line, caret, hint), `to_dict()` for your code — so one repair round trip can address multiple reported problems. Model output may still be wrong; always revalidate.
 
 ---
 
@@ -194,7 +194,7 @@ def run_with_llm_repair(
         code = extract_veritok_code(raw_reply)
         messages.append({"role": "assistant", "content": raw_reply})
 
-        # Phase 1: collect ALL problems, so the model fixes them in one iteration
+        # Phase 1: collect independent problems for a possible repair
         # instead of one per error. render() adds the source line, a caret and a
         # hint; to_dict() is there for branching in your own code.
         problems = interp.diagnose(code)
@@ -252,5 +252,49 @@ To use VeriTok as a **computational sandbox** for an LLM agent, instead of handi
 1. Register only the tools you mean to grant (`math.sqrt`, `json.loads`, read-only queries) and **pass `effects` explicitly for each one** — that is the only place where you state a trust level, and omitting it assumes the widest set, `!io!st!e`.
 2. Expose a single tool `run_veritok(code: str, entry: str, args_json: str)` whose description contains `bridge.manifest.describe(digest=True)`.
 3. In the tool handler, call `VeriTokInterpreter(bridge.manifest).run(code, entry=entry, args=json.loads(args_json))`.
-4. Return `Ok(...)` / `Err(...)` or the `VeriTokError` to the agent — it will correct the program on the next tool call, and no unauthorised Python function and no invented API hash will ever be executed.
+4. Return `Ok(...)` / `Err(...)` or the `VeriTokError` to the agent — it may propose a corrected program on the next tool call. Revalidate it under the host policy; corrections are not guaranteed.
 5. Set the budgets (`max_steps`, `max_seconds`) and leave `check_types=True`. The threat model is **model mistakes and hallucinations, not adversarial code**: the security boundary is the set of registered functions, not the language itself.
+
+## Host policies and repair boundaries
+
+For controlled integrations construct the interpreter with `VeriTokInterpreter.guarded(bridge.manifest, policy=host_policy, ...)`. `host_policy` is an `ExecutionPolicy` created by application code, never parsed from model output. An omitted policy grants no external tools. The earlier legacy constructor examples remain compatible but do not impose a separate host effect ceiling.
+
+Return policy diagnostics to the model without suggesting broader grants. The model may remove a forbidden operation; only the host can replace a policy. `PolicyValidationError` occurs before any execution, while a `PolicyViolationError` may follow earlier permitted calls. Do not automatically execute repaired stateful programs after a runtime failure: resolve the previous execution's effects through the integration first. Call budgets reset per top-level execution and do not implement a global retry or customer quota.
+
+The development suite is available for prompt changes. `benchmarks/suites/evaluation-v1` is reserved for final evaluation. Do not use its tasks or grading feedback to tune prompts, examples or diagnostics. If it becomes development material, publish a new evaluation suite version.
+
+## Compiling a host-controlled plan
+
+For execution and caching use `compile_plan(source, context=request_context, dependencies=saved_lock)` followed by `execute_plan(plan, args, context=request_context)`. Supply `saved_lock` only when restoring cached source; persist it with the source and reject or review a stale cache rather than silently replacing its lock. Fresh generation may omit the lock. The context is application data, never a field copied from model output.
+
+Declare an adapter's hidden keyword-only context using `register(..., context_parameter="ctx", behavior_version="...")`. Keep authorization and resource lookup in that adapter scoped to the injected context. Register a new semantic version whenever the meaning changes, even with identical argument/return types. The short call token is for legacy signature compatibility; the full dependency lock covers semantics and supported defaults.
+
+A plan's current request context, policy, used contracts and execution limits are checked before running. Runtime argument checks apply to computed values, so earlier permitted effects can precede a later rejection. Do not retry stateful execution merely because a model supplied a repaired program. Use the adapter's own idempotency and error-resolution process.
+
+## Recommended compile-only generation and repair
+
+The full prompt and execution-retry loop above are legacy examples. For current integrations use the task-scoped prompt and bounded compile-only controller:
+
+```python
+from veritok import VeriTokInterpreter
+from veritok_llm import GenerationRequest, ModelReply, generate_plan
+
+compiler = VeriTokInterpreter.guarded()  # no external grants
+request = GenerationRequest(
+    "Strip whitespace from each string, preserving every element.",
+    "f0 (xs:[S]) -> [S] !p",
+    tools=(),
+)
+# Provider adapter: return text or ModelReply(text, input_tokens, output_tokens, seconds).
+# result = generate_plan(compiler, request, call_model, max_attempts=3)
+# if result.status == "ready":
+#     output = compiler.execute_plan(result.plan, [[" a ", ""]])
+```
+
+A runnable deterministic adapter is in [examples/repair_plan.py](examples/repair_plan.py). `ready` means static validity, not correctness against the requested business behavior. Validate semantic behavior independently before execution. The controller never runs candidate programs or their host tools. Supply trusted `context` and a saved `dependencies` lock when appropriate; stale contracts, missing host context and host configuration changes stop generation rather than asking the model to invent privileges or silently upgrade a cache.
+
+Each repair receives a fresh two-message context with the task, selected manifest, current candidate or local instruction context, and bounded structured diagnostics. It does not accumulate conversation history. Repeated candidates, cosmetic rewrites and A→B→A cycles stop early. Provider errors remain distinct from program errors, and attempts retain actual requests and reported token usage.
+
+`repair_mode="auto"` requests full source for small or structural fixes; for sources of at least 1200 UTF-8 bytes with at most eight locatable instruction errors it requests replacements. A patch includes `PATCH <current-source-id>` and `f0/00: expression : Type Effects` lines. It can replace existing instructions only. The entire result is compiled again. The 12-character model-facing source ID prevents accidental stale edits; it is not an authorization signature. Hosts using `SourcePatch` directly provide the complete SHA-256.
+
+`build_prompt()` selects tools allowed by both the host policy and requested entry effects. Optional explicit tool/profile selections can narrow the prompt, never grant permissions. Profiles describe relevant builtins; they do not restrict the language. Documentation is bounded, hidden host context stays out of the manifest, and required keywords are rendered as required. Byte metrics are UTF-8 sizes; token costs require a provider tokenizer or reported usage.

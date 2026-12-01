@@ -23,10 +23,10 @@ classifiers = [
 veritok = "veritok:main"
 
 [project.optional-dependencies]
-dev = ["pytest>=8"]
+dev = ["pytest>=8", "mypy==2.4.1"]
 
 [tool.setuptools]
-py-modules = ["veritok"]
+py-modules = ["veritok", "veritok_llm"]
 license-files = ["LICENSE"]
 
 [tool.setuptools.dynamic]
