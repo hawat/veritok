@@ -1,7 +1,13 @@
 #!/usr/bin/env python3
-"""VeriTok (v0.2) — Static Validator, SSA Virtual Machine, and @py.* Bridge.
+# SPDX-License-Identifier: MIT
+# SPDX-FileCopyrightText: 2026 Piotr Kostrzewa
+"""VeriTok — Static Validator, SSA Virtual Machine, and @py.* Bridge.
 
 Single-file Python 3.11+ implementation using only the Python standard library.
+
+Copyright (c) 2026 Piotr Kostrzewa, original author of the VeriTok language.
+Released under the MIT License (see LICENSE); this notice must be kept in
+copies and derivative works.
 """
 
 from __future__ import annotations

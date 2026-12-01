@@ -34,6 +34,7 @@
 | [`veritok.py`](./veritok.py) | Kompletny parser, walidator statyczny, maszyna wirtualna, bridge `@py.*` i CLI. Jeden plik, wyłącznie biblioteka standardowa. |
 | [`tests/test_veritok.py`](./tests/test_veritok.py) | Zestaw testów: 22 przypadki pod pytest albo bez żadnych zależności. |
 | [`pyproject.toml`](./pyproject.toml) | Metadane paczki, punkt wejścia `veritok` i konfiguracja pytest. |
+| [`LICENSE`](./LICENSE) | MIT. |
 | — | Uwaga o zgodności: w 0.2 etykiety linii wymagają wiodącego zera (`010`, nie `10`), a 4-znakowy hash sygnatury obejmuje zbiór efektów; w 0.3 do hasha weszły też argumenty nazwane, więc funkcje z parametrami domyślnymi mają nowy token. |
 | [`SPEC.md`](./SPEC.md) | Pełna specyfikacja techniczna VeriTok v0.3 (gramatyka EBNF, typy, efekty, opkody, manifest SHA-256, semantyka VM, wyjątki). |
 | [`LLM_INTEGRATION.md`](./LLM_INTEGRATION.md) | Gotowe prompty systemowe (kompaktowy i rozszerzony few-shot), wstrzykiwanie manifestu, pętla *Generate → Validate → Self-Repair* i integracja z dowolnym LLM. |
@@ -118,3 +119,11 @@ print(result)  # Ok(5.0)  -- max(16, 25) = 25, sqrt(25.0) = 5.0
                                (wyjątki Pythona -> Res(Err), kontrakt typów
                                 w runtime, budżet kroków/czasu/głębokości)
 ```
+
+---
+
+## Licencja
+
+[MIT](./LICENSE) — Copyright (c) 2026 Piotr Kostrzewa, pierwotny twórca języka VeriTok.
+
+Wolno używać, kopiować, modyfikować, scalać, publikować, rozpowszechniać, sublicencjonować i sprzedawać, także w zamkniętych produktach, pod jednym warunkiem: **nota o autorstwie i treść licencji muszą zostać zachowane w każdej kopii i w każdej istotnej części dzieła pochodnego.**

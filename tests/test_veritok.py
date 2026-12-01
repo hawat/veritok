@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: MIT
+# SPDX-FileCopyrightText: 2026 Piotr Kostrzewa
 """Test suite for VeriTok.
 
 Runs under pytest (`python3 -m pytest`) and standalone without any
